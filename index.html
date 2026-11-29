@@ -426,6 +426,9 @@ body.has-slider .search-wrap{margin-top:16px!important}
       <button id="mySaved"><i>🔖</i>Kaydettiklerim</button>
       <hr>
       <button id="changeName"><i>✏️</i>Kullanıcı adı</button>
+      <button id="changeAvatar"><i>🖼️</i>Profil resmi</button>
+      <button id="removeAvatar" hidden><i>🗑️</i>Profil resmini kaldır</button>
+      <input id="avatarFile" type="file" accept="image/*" hidden>
       <hr>
       <button id="logoutBtn"><i>🚪</i>Çıkış Yap</button>
      </div>
@@ -1917,7 +1920,7 @@ function catInfo(value) {
 }
 let subCategory = 'Tümü', sortMode = 'new', brandFilter = 'Tümü';
 let savedSet = new Set(), ownerFilter = null, ownerName = '', savedOnly = false, currentUid = null;
-const RT = {}, PN = {};
+const RT = {}, PN = {}, AV = {};   // AV: kullanıcı profil resimleri
 const catBox = document.getElementById('categories');
 const subBox = document.getElementById('subCats');
 catBox.innerHTML = '<button class="cat selected" data-category="Tümü"><small class="cat-count">0 mod</small><strong>Tümü</strong><b>✦</b></button>' +
@@ -2330,12 +2333,21 @@ function setNames() {
   const n = PN[currentUid], em = profileEmail.textContent || "";
   document.getElementById("profileName").textContent = n || "Kullanıcı adı belirle";
   const ch = (n || em || "?").charAt(0).toLocaleUpperCase("tr");
-  avatarBtn.textContent = ch; document.getElementById("menuAvatar").textContent = ch;
+  const av = AV[currentUid];
+  [avatarBtn, document.getElementById("menuAvatar")].forEach(el => {
+    if (av) { el.textContent = ""; el.style.backgroundImage = 'url("' + av.replace(/"/g, "%22") + '")'; el.style.backgroundSize = "cover"; el.style.backgroundPosition = "center"; }
+    else { el.textContent = ch; el.style.backgroundImage = ""; }
+  });
+  const ra = document.getElementById("removeAvatar"); if (ra) ra.hidden = !av;
 }
 async function loadProfiles() {
   if (!supabaseClient) return;
-  const r = await supabaseClient.from("site_users").select("user_id,username");
-  (r.data || []).forEach(x => { PN[x.user_id] = x.username; });
+  let r = await supabaseClient.from("site_users").select("user_id,username,avatar_url");
+  if (r.error) r = await supabaseClient.from("site_users").select("user_id,username");   // avatar_url sütunu henüz yoksa
+  (r.data || []).forEach(x => {
+    PN[x.user_id] = x.username;
+    if (x.avatar_url && /^https:\/\//.test(x.avatar_url)) AV[x.user_id] = x.avatar_url; else delete AV[x.user_id];
+  });
   setNames();
 }
 function openUsername(first) {
@@ -2503,7 +2515,7 @@ function modCard(m) {
     <div class="mod-image ${st[1]}"${imgs.length ? ` data-gallery="${esc(m.id)}"` : ""}>${cover}<span>${esc(m.game)} · ${esc(m.platform)}</span>${gnum ? `<b class="k-game">${esc(gnum)}</b>` : ""}${badge}${pendBadge}${(m.created_at && Date.now() - new Date(m.created_at) < 6048e5) ? '<em class="new-badge">🆕 Yeni</em>' : ""}${m.featured ? '<em class="pick-badge">👑 Haftanın Seçimi</em>' : ""}</div>
     <div class="mod-info"><p class="tag">${esc(m.category).toLocaleUpperCase("tr")} · ${esc(m.game)} · ${esc(m.platform).toLocaleUpperCase("tr")}${m.downloads ? " · ⬇ " + m.downloads : ""}</p>
     <h3>${esc(m.title)}</h3><span class="k-dl">⬇ ${Number(m.downloads || 0).toLocaleString("tr-TR")}</span><span class="k-time">${esc(timeAgoTr(m.created_at))}</span><p class="desc">${esc(m.description)}</p>
-    <div class="mod-meta"><div class="stars" data-r="${esc(m.id)}"></div>${PN[m.owner_id] ? `<button class="by" data-uid="${esc(m.owner_id)}">👤 ${esc(PN[m.owner_id])}</button>` : ""}</div>
+    <div class="mod-meta"><div class="stars" data-r="${esc(m.id)}"></div>${PN[m.owner_id] ? `<button class="by" data-uid="${esc(m.owner_id)}">${AV[m.owner_id] ? `<img class="by-av" src="${esc(AV[m.owner_id])}" alt="">` : "👤 "}${esc(PN[m.owner_id])}</button>` : ""}</div>
     <div class="card-actions"><button class="save-btn" data-save="${esc(m.id)}">🔖 Kaydet</button><button class="cm-btn" data-cm="${esc(m.id)}">💬 Yorumlar</button><button class="rp-btn" data-rp="${esc(m.id)}">🚩 Bildir</button><button class="pick-btn" data-pick="${esc(m.id)}">${m.featured ? "👑 Seçimi kaldır" : "👑 Haftanın seçimi"}</button></div>
     <div class="k-ad-wrap"><p class="k-lab">REKLAM</p><div class="k-ad"></div></div>
     <a class="download" data-dl="${esc(m.id)}" href="${esc(m.file_url)}" target="_blank" rel="noopener">İndir <b>↓</b></a>
@@ -2536,7 +2548,7 @@ async function loadMods() {
   if (!shownFromCache) {
     try {
       const c = JSON.parse(localStorage.getItem(MODS_CACHE) || "null");
-      if (c && Array.isArray(c.mods) && c.mods.length) { Object.assign(PN, c.pn || {}); renderMods(c.mods, true); shownFromCache = true; }
+      if (c && Array.isArray(c.mods) && c.mods.length) { Object.assign(PN, c.pn || {}); Object.assign(AV, c.av || {}); renderMods(c.mods, true); shownFromCache = true; }
     } catch (e) {}
   }
   // 2) Güncel veriyi mod listesi ve kullanıcı adlarını AYNI ANDA çekerek al
@@ -2549,7 +2561,7 @@ async function loadMods() {
   renderMods(res.data, false);
   shownFromCache = true;
   try {   // önbelleğe sadece onaylı modları yaz
-    localStorage.setItem(MODS_CACHE, JSON.stringify({ mods: res.data.filter(m => !m.status || m.status === "approved"), pn: PN }));
+    localStorage.setItem(MODS_CACHE, JSON.stringify({ mods: res.data.filter(m => !m.status || m.status === "approved"), pn: PN, av: AV }));
   } catch (e) {}
 }
 loadMods();
@@ -3558,6 +3570,60 @@ body.k-lock{overflow:hidden}
       if (okCount) await loadMods();
     } catch (e) { msg.textContent = "Hata: " + (e.message || e); }
     finally { filesEl.disabled = false; sharedEl.disabled = false; updateGo(); }
+  });
+})();
+</script>
+
+<!-- ===== PROFİL RESMİ ===== -->
+<style>
+.by-av{width:20px;height:20px;border-radius:50%;object-fit:cover;vertical-align:middle;margin-right:6px}
+</style>
+<script>
+(function () {
+  var fileEl = document.getElementById("avatarFile");
+  if (!fileEl) return;
+  var SQL_HINT = "Veritabanında avatar_url sütunu yok. Supabase > SQL Editor'da şunu bir kez çalıştır:\n\nalter table public.site_users add column if not exists avatar_url text;";
+  async function squareJpeg(file, size) {
+    var bmp = await createImageBitmap(file);
+    var side = Math.min(bmp.width, bmp.height);
+    var c = document.createElement("canvas"); c.width = c.height = size;
+    c.getContext("2d").drawImage(bmp, (bmp.width - side) / 2, (bmp.height - side) / 2, side, side, 0, 0, size, size);
+    return await new Promise(function (r) { c.toBlob(r, "image/jpeg", 0.88); });
+  }
+  async function saveUrl(url) {
+    var r = await supabaseClient.from("site_users").update({ avatar_url: url }).eq("user_id", currentUid).select();
+    if (r.error) { if (/avatar_url/i.test(r.error.message || "")) throw new Error(SQL_HINT); throw r.error; }
+    if (!r.data || !r.data.length) throw new Error("Önce bir kullanıcı adı belirlemelisin.");
+  }
+  document.getElementById("changeAvatar").addEventListener("click", function () {
+    profileMenu.hidden = true;
+    if (!currentUid) return;
+    if (!PN[currentUid]) { openUsername(true); return; }
+    fileEl.value = ""; fileEl.click();
+  });
+  fileEl.addEventListener("change", async function () {
+    var f = fileEl.files[0]; if (!f || !currentUid) return;
+    try {
+      if (!/^image\//.test(f.type)) throw new Error("Bir resim dosyası seç.");
+      var blob = await squareJpeg(f, 256);
+      var old = AV[currentUid];
+      var path = currentUid + "/avatar/" + Date.now() + ".jpg";
+      var up = await supabaseClient.storage.from("mods").upload(path, blob, { contentType: "image/jpeg" });
+      if (up.error) throw up.error;
+      var url = supabaseClient.storage.from("mods").getPublicUrl(path).data.publicUrl;
+      await saveUrl(url);
+      AV[currentUid] = url; setNames(); loadMods();
+      var op = old && urlToPath(old); if (op) supabaseClient.storage.from("mods").remove([op]);   // eski resmi sil
+    } catch (e) { alert("Profil resmi yüklenemedi: " + (e.message || e)); }
+  });
+  document.getElementById("removeAvatar").addEventListener("click", async function () {
+    profileMenu.hidden = true;
+    try {
+      var old = AV[currentUid];
+      await saveUrl(null);
+      delete AV[currentUid]; setNames(); loadMods();
+      var op = old && urlToPath(old); if (op) supabaseClient.storage.from("mods").remove([op]);
+    } catch (e) { alert("Profil resmi kaldırılamadı: " + (e.message || e)); }
   });
 })();
 </script>
