@@ -1,6 +1,8 @@
 <!doctype html>
 <html lang="tr">
 <head>
+<!-- Monetag In-Page Push (zone 12378601). Kendi telefonunda kapatmak için: siteyi ?noads=1 ile bir kez aç; geri açmak için ?noads=0 -->
+<script>(function(){try{var q=new URLSearchParams(location.search).get("noads");if(q==="1")localStorage.setItem("fsmod_noads","1");if(q==="0")localStorage.removeItem("fsmod_noads");if(localStorage.getItem("fsmod_noads")==="1")return;}catch(e){}(function(s){s.dataset.zone='12378601',s.src='https://nap5k.com/tag.min.js'})([document.documentElement,document.body].filter(Boolean).pop().appendChild(document.createElement('script')))})();</script>
 <meta charset="utf-8">
 <link rel="preconnect" href="https://tvnqnhmidlcixzmzorgf.supabase.co" crossorigin>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
@@ -3268,6 +3270,16 @@ body.k-lock{overflow:hidden}
 .mod-grid .mod-card.open .mod-info h3{font-size:22px;line-height:1.25;margin:2px 0 10px}
 .mod-grid .mod-card.open .k-close{display:flex;align-items:center;justify-content:center;position:absolute;top:12px;left:12px;z-index:5;width:44px;height:44px;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff;font-size:24px;cursor:pointer}
 .mod-grid .mod-card.open .k-ad-wrap{display:block;margin:14px 0 12px}
+.k-more{margin-top:22px}
+.k-more h4{margin:0 0 12px;font-size:17px;color:#f3f7f2;display:flex;align-items:center;gap:8px}
+.k-more h4::before{content:"";width:4px;height:20px;border-radius:2px;background:#7ee000}
+.k-tiles{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.k-tile{cursor:pointer;min-width:0}
+.k-timg{position:relative;aspect-ratio:16/11;border-radius:14px;overflow:hidden;background:#111611;border:1px solid #2c3830}
+.k-timg img{width:100%;height:100%;object-fit:cover;display:block}
+.k-timg .k-tg{position:absolute;top:6px;right:6px;min-width:26px;height:26px;padding:0 4px;border-radius:7px;background:#7ee000;color:#10200a;font-size:14px;font-weight:900;font-style:italic;display:flex;align-items:center;justify-content:center}
+.k-tt{margin:7px 2px 0;font-weight:750;font-size:14px;line-height:1.25;color:#f3f7f2;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.k-tm{margin:3px 2px 0;font-size:12px;color:#aab5ac}
 .k-lab{text-align:center;font-size:10px;letter-spacing:1.5px;color:#7f8a81;margin:0 0 5px}
 .k-ad{display:flex;align-items:center;justify-content:center;min-height:250px;max-width:100%;overflow:hidden;background:#111611;border:1px dashed #36443a;border-radius:12px}
 .k-ad:empty::before{content:"300x250 · REKLAM ALANI";color:#5d695f;font-size:12px;letter-spacing:1px}
@@ -3283,11 +3295,12 @@ body.k-lock{overflow:hidden}
   var grid = document.getElementById("modGrid");
   function loadAd(box) {
     if (!box) return;
-    box.innerHTML = "";
+    var wrap = box.parentElement;
+    box.innerHTML = ""; wrap.style.display = "";
     var noads = false; try { noads = localStorage.getItem("fsmod_noads") === "1"; } catch (_) {}
-    if (noads) return;
     var tpl = document.getElementById("dlAdTpl");
-    if (!tpl || !tpl.innerHTML.replace(/<!--[\s\S]*?-->/g, "").trim()) return;
+    /* banner kodu yoksa ya da reklam kapalıysa boş reklam kutusunu gizle */
+    if (noads || !tpl || !tpl.innerHTML.replace(/<!--[\s\S]*?-->/g, "").trim()) { wrap.style.display = "none"; return; }
     box.appendChild(tpl.content.cloneNode(true));
     box.querySelectorAll("script").forEach(function (old) {   // şablondaki script'ler kendiliğinden çalışmaz, yeniden oluştur
       var n = document.createElement("script");
@@ -3295,27 +3308,92 @@ body.k-lock{overflow:hidden}
       n.text = old.text; old.replaceWith(n);
     });
   }
-  function closeCard() {
+  function closeCard(fromPop) {
     var c = grid.querySelector(".mod-card.open");
     if (!c) return;
     c.classList.remove("open");
     var ad = c.querySelector(".k-ad"); if (ad) ad.innerHTML = "";
+    var mr = c.querySelector(".k-more"); if (mr) mr.remove();
     document.body.classList.remove("k-lock");
+    /* ← / Esc ile kapatınca, açarken eklediğimiz geçmiş kaydını da geri al */
+    if (!fromPop && history.state && history.state.fsCard) history.back();
+  }
+  /* telefonun geri tuşu/hareketi siteden çıkmasın, önce kartı kapatsın */
+  window.addEventListener("popstate", function () { closeCard(true); });
+  function buildMore(card) {
+    var old = card.querySelector(".k-more"); if (old) old.remove();
+    var all = Array.prototype.slice.call(grid.querySelectorAll(".mod-card")).filter(function (c) { return c !== card; });
+    if (!all.length) return;
+    var cat = card.dataset.category, game = card.dataset.game;
+    function score(c) { return (c.dataset.category === cat ? 2 : 0) + (c.dataset.game === game ? 1 : 0); }
+    all = all.map(function (c, i) { return { c: c, s: score(c), i: i }; })
+             .sort(function (a, b) { return b.s - a.s || a.i - b.i; })
+             .slice(0, 12).map(function (x) { return x.c; });
+    var box = document.createElement("div"); box.className = "k-more";
+    var h = document.createElement("h4"); h.textContent = "Diğer modlar"; box.appendChild(h);
+    var tiles = document.createElement("div"); tiles.className = "k-tiles"; box.appendChild(tiles);
+    all.forEach(function (c) {
+      var t = document.createElement("div"); t.className = "k-tile"; t.dataset.open = c.dataset.id;
+      var im = document.createElement("div"); im.className = "k-timg";
+      var src = c.querySelector(".mod-image img");
+      if (src) { var i2 = document.createElement("img"); i2.src = src.getAttribute("src"); i2.alt = ""; i2.loading = "lazy"; im.appendChild(i2); }
+      var g = c.querySelector(".k-game"); if (g) { var gb = document.createElement("b"); gb.className = "k-tg"; gb.textContent = g.textContent; im.appendChild(gb); }
+      var tt = document.createElement("div"); tt.className = "k-tt"; tt.textContent = (c.querySelector(".mod-info h3") || {}).textContent || "";
+      var tm = document.createElement("div"); tm.className = "k-tm"; tm.textContent = (c.querySelector(".k-dl") || {}).textContent || "";
+      t.appendChild(im); t.appendChild(tt); t.appendChild(tm); tiles.appendChild(t);
+    });
+    card.querySelector(".mod-info").appendChild(box);
+  }
+  function openCard(card, noPush) {
+    card.classList.add("open"); card.scrollTop = 0;
+    if (!noPush) { try { history.pushState({ fsCard: 1 }, ""); } catch (_) {} }
+    document.body.classList.add("k-lock");
+    loadAd(card.querySelector(".k-ad"));
+    buildMore(card);
   }
   grid.addEventListener("click", function (e) {
     var card = e.target.closest(".mod-card");
     if (!card) return;
     if (!card.classList.contains("open")) {
       e.preventDefault(); e.stopPropagation();
-      var prev = grid.querySelector(".mod-card.open"); if (prev) closeCard();
-      card.classList.add("open"); card.scrollTop = 0;
-      document.body.classList.add("k-lock");
-      loadAd(card.querySelector(".k-ad"));
+      var prev = grid.querySelector(".mod-card.open"); if (prev) closeCard(true);
+      openCard(card, false);
+      return;
+    }
+    var tile = e.target.closest(".k-tile");
+    if (tile) {                      // "Diğer modlar"dan birine geç
+      e.preventDefault(); e.stopPropagation();
+      var target = null, id = tile.dataset.open;
+      grid.querySelectorAll(".mod-card").forEach(function (c) { if (c.dataset.id === id) target = c; });
+      if (target) { closeCard(true); openCard(target, !!(history.state && history.state.fsCard)); }
       return;
     }
     if (e.target.closest(".k-close")) { e.preventDefault(); e.stopPropagation(); closeCard(); }
   }, true);
   document.addEventListener("keydown", function (e) { if (e.key === "Escape") closeCard(); });
+
+  /* Ana sayfada geri tuşuna basınca hemen çıkma: önce uyarı göster, 2,5 sn içinde tekrar basarsa çık */
+  var armed = false, armTimer = 0, toast = null;
+  function showToast(msg) {
+    if (!toast) {
+      toast = document.createElement("div");
+      toast.setAttribute("role", "status");
+      toast.style.cssText = "position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:100000;max-width:88vw;padding:12px 18px;border-radius:999px;background:rgba(20,26,22,.96);color:#f3f7f2;border:1px solid #3a4a3e;font:600 14px/1.3 system-ui,sans-serif;text-align:center;box-shadow:0 8px 28px rgba(0,0,0,.5);opacity:0;transition:opacity .2s;pointer-events:none";
+      document.body.appendChild(toast);
+    }
+    toast.textContent = msg; toast.style.opacity = "1";
+    clearTimeout(showToast.t); showToast.t = setTimeout(function () { toast.style.opacity = "0"; }, 2300);
+  }
+  try { if (!(history.state && history.state.fsGuard)) history.pushState({ fsGuard: 1 }, ""); } catch (_) {}
+  window.addEventListener("popstate", function () {
+    var st = history.state;
+    if (st && (st.fsGuard || st.fsOverlay || st.fsCard)) return;     // kart/pencere kapandı, hâlâ sitedeyiz
+    if (armed) { armed = false; clearTimeout(armTimer); history.back(); return; }   // ikinci basış: çık
+    armed = true;
+    showToast("Çıkmak için tekrar geri tuşuna basın");
+    try { history.pushState({ fsGuard: 1 }, ""); } catch (_) {}
+    armTimer = setTimeout(function () { armed = false; }, 2500);
+  });
 })();
 </script>
 </body></html>
