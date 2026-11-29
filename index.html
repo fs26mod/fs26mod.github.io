@@ -2448,8 +2448,7 @@ modGrid.addEventListener("click", (e) => {
     }
   }
 
-  const params = new URLSearchParams({ file: fileUrl, name: modName });
-  window.location.href = "download.html?" + params.toString();
+  window.open(fileUrl, "_blank", "noopener");
 });
 function modStyle(cat) {
   const main = catInfo(cat).main;
@@ -2464,6 +2463,17 @@ const modData = {};
 function imgsOf(m) {
   return (m.images && m.images.length) ? m.images : (m.image_url ? [m.image_url] : []);
 }
+function timeAgoTr(iso) {
+  if (!iso) return "";
+  const d = new Date(iso), diff = Date.now() - d.getTime();
+  if (isNaN(diff)) return "";
+  const m = Math.floor(diff / 6e4), h = Math.floor(diff / 36e5), g = Math.floor(diff / 864e5);
+  if (m < 1) return "az önce";
+  if (m < 60) return m + " dakika önce";
+  if (h < 24) return h + " saat önce";
+  if (g < 7) return g + " gün önce";
+  return d.toLocaleDateString("tr-TR", { day: "numeric", month: "long", year: "numeric" });
+}
 function modCard(m) {
   const st = modStyle(m.category);
   const imgs = imgsOf(m);
@@ -2474,12 +2484,15 @@ function modCard(m) {
   const pendBadge = pend ? `<em class="pend-badge">⏳ Onay bekliyor</em>` : "";
   const approveBtn = pend ? `<button class="approve-btn" data-approve="${esc(m.id)}">Onayla</button>` : "";
   const badge = imgs.length > 1 ? `<em class="photo-count">📷 ${imgs.length}</em>` : "";
+  const gnum = String(m.game || "").replace(/\D/g, "") || "";
   return `<article class="mod-card" data-name="${esc((m.title || "").toLocaleLowerCase("tr"))}" data-category="${esc(m.category)}" data-platform="${esc(m.platform)}" data-game="${esc(m.game)}" data-id="${esc(m.id)}" data-brand="${esc(m.brand || "")}" data-owner="${esc(m.owner_id || "")}" data-featured="${m.featured ? 1 : 0}">
-    <div class="mod-image ${st[1]}"${imgs.length ? ` data-gallery="${esc(m.id)}"` : ""}>${cover}<span>${esc(m.game)} · ${esc(m.platform)}</span>${badge}${pendBadge}${(m.created_at && Date.now() - new Date(m.created_at) < 6048e5) ? '<em class="new-badge">🆕 Yeni</em>' : ""}${m.featured ? '<em class="pick-badge">👑 Haftanın Seçimi</em>' : ""}</div>
+    <button class="k-close" type="button" aria-label="Kapat">←</button>
+    <div class="mod-image ${st[1]}"${imgs.length ? ` data-gallery="${esc(m.id)}"` : ""}>${cover}<span>${esc(m.game)} · ${esc(m.platform)}</span>${gnum ? `<b class="k-game">${esc(gnum)}</b>` : ""}${badge}${pendBadge}${(m.created_at && Date.now() - new Date(m.created_at) < 6048e5) ? '<em class="new-badge">🆕 Yeni</em>' : ""}${m.featured ? '<em class="pick-badge">👑 Haftanın Seçimi</em>' : ""}</div>
     <div class="mod-info"><p class="tag">${esc(m.category).toLocaleUpperCase("tr")} · ${esc(m.game)} · ${esc(m.platform).toLocaleUpperCase("tr")}${m.downloads ? " · ⬇ " + m.downloads : ""}</p>
-    <h3>${esc(m.title)}</h3><p class="desc">${esc(m.description)}</p>
+    <h3>${esc(m.title)}</h3><span class="k-dl">⬇ ${Number(m.downloads || 0).toLocaleString("tr-TR")}</span><span class="k-time">${esc(timeAgoTr(m.created_at))}</span><p class="desc">${esc(m.description)}</p>
     <div class="mod-meta"><div class="stars" data-r="${esc(m.id)}"></div>${PN[m.owner_id] ? `<button class="by" data-uid="${esc(m.owner_id)}">👤 ${esc(PN[m.owner_id])}</button>` : ""}</div>
     <div class="card-actions"><button class="save-btn" data-save="${esc(m.id)}">🔖 Kaydet</button><button class="cm-btn" data-cm="${esc(m.id)}">💬 Yorumlar</button><button class="rp-btn" data-rp="${esc(m.id)}">🚩 Bildir</button><button class="pick-btn" data-pick="${esc(m.id)}">${m.featured ? "👑 Seçimi kaldır" : "👑 Haftanın seçimi"}</button></div>
+    <div class="k-ad-wrap"><p class="k-lab">REKLAM</p><div class="k-ad"></div></div>
     <a class="download" data-dl="${esc(m.id)}" href="${esc(m.file_url)}" target="_blank" rel="noopener">İndir <b>↓</b></a>
     ${approveBtn}
     <button class="del-btn" data-del="${esc(m.id)}">Sil</button></div></article>`;
@@ -3216,6 +3229,93 @@ LEGAL.guide = ["Android Kurulum Rehberi", `
     var top = stack.pop();      // önce listeden çıkar, sonra kapat (tekrar geri gitmesin)
     close(top);
   });
+})();
+</script>
+
+<!-- ===== KingMods tarzı büyük fotoğraf kartları + detay görünümü ===== -->
+<style>
+.mod-grid{grid-template-columns:1fr;gap:14px}
+@media(min-width:700px){.mod-grid{grid-template-columns:repeat(auto-fill,minmax(320px,1fr))}}
+body.k-lock{overflow:hidden}
+.k-close,.k-ad-wrap{display:none}
+.k-game{display:none}
+
+/* kapalı kart: sadece büyük fotoğraf + üstünde bilgi */
+.mod-grid .mod-card:not(.open){position:relative;aspect-ratio:1/.54;border-radius:22px;overflow:hidden;cursor:pointer;border:1px solid #2c3830;background:#0e130f}
+.mod-grid .mod-card:not(.open):hover{transform:none}
+.mod-grid .mod-card:not(.open) .mod-image{position:absolute;inset:0;height:100%;border-radius:0}
+.mod-grid .mod-card:not(.open) .mod-image::after{content:"";position:absolute;inset:0;background:linear-gradient(to top,rgba(0,0,0,.88) 0%,rgba(0,0,0,.35) 38%,rgba(0,0,0,0) 62%);pointer-events:none;z-index:1}
+.mod-grid .mod-card:not(.open) .mod-image>span{display:none}
+.mod-grid .mod-card:not(.open) .photo-count,.mod-grid .mod-card:not(.open) .pick-badge{display:none}
+.mod-grid .mod-card:not(.open) .new-badge{top:auto;left:20px;bottom:88px;font-size:13px;padding:6px 12px;border-radius:999px;z-index:3}
+.mod-grid .mod-card:not(.open) .pend-badge{z-index:3}
+.mod-grid .mod-card:not(.open) .k-game{display:flex;align-items:center;justify-content:center;position:absolute;top:16px;right:16px;z-index:3;min-width:46px;height:46px;padding:0 6px;border-radius:12px;background:#7ee000;color:#10200a;font-size:24px;font-weight:900;font-style:italic;box-shadow:0 4px 14px rgba(0,0,0,.45)}
+.mod-grid .mod-card:not(.open) .mod-info{position:absolute;left:0;right:0;bottom:0;z-index:2;padding:0 20px 18px;display:grid;grid-template-columns:auto auto 1fr;align-items:center;column-gap:12px;row-gap:6px;background:none}
+.mod-grid .mod-card:not(.open) .mod-info h3{grid-column:1/-1;grid-row:1;margin:0;font-size:clamp(20px,5.4vw,26px);line-height:1.15;color:#fff;text-shadow:0 2px 10px rgba(0,0,0,.7);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.mod-grid .mod-card:not(.open) .k-dl{grid-column:1;grid-row:2;color:#fff;font-weight:700;font-size:15px}
+.mod-grid .mod-card:not(.open) .mod-meta{grid-column:2;grid-row:2;margin:0;padding:0;pointer-events:none;display:flex;align-items:center}
+.mod-grid .mod-card:not(.open) .mod-meta .stars button{font-size:17px;padding:0}
+.mod-grid .mod-card:not(.open) .mod-meta .stars small,.mod-grid .mod-card:not(.open) .mod-meta .by{display:none}
+.mod-grid .mod-card:not(.open) .k-time{grid-column:3;grid-row:2;justify-self:end;color:#e6ece6;font-size:14px;text-shadow:0 1px 6px rgba(0,0,0,.7)}
+.mod-grid .mod-card:not(.open) .mod-info>.tag,.mod-grid .mod-card:not(.open) .mod-info>.desc,.mod-grid .mod-card:not(.open) .card-actions,.mod-grid .mod-card:not(.open) a.download,.mod-grid .mod-card:not(.open) .del-btn,.mod-grid .mod-card:not(.open) .approve-btn{display:none}
+
+/* açık kart: tam ekran detay (açıklama, reklam, indir) */
+.mod-grid .mod-card.open{position:fixed;top:0;bottom:0;left:0;right:0;width:min(100%,760px);margin:0 auto;z-index:9000;overflow:auto;border-radius:0;background:#0b0f0c;box-shadow:0 0 0 100vmax rgba(0,0,0,.85);animation:none;transform:none;-webkit-overflow-scrolling:touch}
+.mod-grid .mod-card.open .mod-image{height:auto;aspect-ratio:16/10;border-radius:0 0 22px 22px;overflow:hidden}
+.mod-grid .mod-card.open .k-dl,.mod-grid .mod-card.open .k-time{display:none}
+.mod-grid .mod-card.open .new-badge,.mod-grid .mod-card.open .pend-badge{left:66px;top:22px}
+.mod-grid .mod-card.open .mod-info{padding:18px 18px 28px}
+.mod-grid .mod-card.open .mod-info h3{font-size:22px;line-height:1.25;margin:2px 0 10px}
+.mod-grid .mod-card.open .k-close{display:flex;align-items:center;justify-content:center;position:absolute;top:12px;left:12px;z-index:5;width:44px;height:44px;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff;font-size:24px;cursor:pointer}
+.mod-grid .mod-card.open .k-ad-wrap{display:block;margin:14px 0 12px}
+.k-lab{text-align:center;font-size:10px;letter-spacing:1.5px;color:#7f8a81;margin:0 0 5px}
+.k-ad{display:flex;align-items:center;justify-content:center;min-height:250px;max-width:100%;overflow:hidden;background:#111611;border:1px dashed #36443a;border-radius:12px}
+.k-ad:empty::before{content:"300x250 · REKLAM ALANI";color:#5d695f;font-size:12px;letter-spacing:1px}
+.mod-grid .mod-card.open a.download{display:block;text-align:center;font-weight:850;font-size:17px;padding:16px 18px;border-radius:14px;margin-top:4px}
+</style>
+<!-- REKLAM KODUNU AŞAĞIDAKİ <template> İÇİNE YAPIŞTIR (Monetag/Adsterra banner 300x250 kodu) -->
+<template id="dlAdTpl">
+  <!-- REKLAM KODU BURAYA -->
+</template>
+<script>
+(function () {
+  try { var q = new URLSearchParams(location.search).get("noads"); if (q === "1") localStorage.setItem("fsmod_noads", "1"); if (q === "0") localStorage.removeItem("fsmod_noads"); } catch (_) {}
+  var grid = document.getElementById("modGrid");
+  function loadAd(box) {
+    if (!box) return;
+    box.innerHTML = "";
+    var noads = false; try { noads = localStorage.getItem("fsmod_noads") === "1"; } catch (_) {}
+    if (noads) return;
+    var tpl = document.getElementById("dlAdTpl");
+    if (!tpl || !tpl.innerHTML.replace(/<!--[\s\S]*?-->/g, "").trim()) return;
+    box.appendChild(tpl.content.cloneNode(true));
+    box.querySelectorAll("script").forEach(function (old) {   // şablondaki script'ler kendiliğinden çalışmaz, yeniden oluştur
+      var n = document.createElement("script");
+      for (var i = 0; i < old.attributes.length; i++) n.setAttribute(old.attributes[i].name, old.attributes[i].value);
+      n.text = old.text; old.replaceWith(n);
+    });
+  }
+  function closeCard() {
+    var c = grid.querySelector(".mod-card.open");
+    if (!c) return;
+    c.classList.remove("open");
+    var ad = c.querySelector(".k-ad"); if (ad) ad.innerHTML = "";
+    document.body.classList.remove("k-lock");
+  }
+  grid.addEventListener("click", function (e) {
+    var card = e.target.closest(".mod-card");
+    if (!card) return;
+    if (!card.classList.contains("open")) {
+      e.preventDefault(); e.stopPropagation();
+      var prev = grid.querySelector(".mod-card.open"); if (prev) closeCard();
+      card.classList.add("open"); card.scrollTop = 0;
+      document.body.classList.add("k-lock");
+      loadAd(card.querySelector(".k-ad"));
+      return;
+    }
+    if (e.target.closest(".k-close")) { e.preventDefault(); e.stopPropagation(); closeCard(); }
+  }, true);
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape") closeCard(); });
 })();
 </script>
 </body></html>
