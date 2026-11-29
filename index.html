@@ -3261,6 +3261,10 @@ LEGAL.guide = ["Android Kurulum Rehberi", `
 <style>
 .mod-grid{grid-template-columns:1fr;gap:14px}
 @media(min-width:700px){.mod-grid{grid-template-columns:repeat(auto-fill,minmax(320px,1fr))}}
+/* dokununca çıkan mavi parlama/seçim rengini kaldır */
+*{-webkit-tap-highlight-color:transparent}
+.mod-grid .mod-card:not(.open),.mod-grid .mod-card:not(.open) *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.mod-grid .mod-card:not(.open) img{-webkit-user-drag:none;pointer-events:none}
 body.k-lock{overflow:hidden}
 .k-close,.k-ad-wrap{display:none}
 .k-game{display:none}
@@ -3410,7 +3414,7 @@ body.k-lock{overflow:hidden}
   try { if (!(history.state && history.state.fsGuard)) history.pushState({ fsGuard: 1 }, ""); } catch (_) {}
   window.addEventListener("popstate", function () {
     var st = history.state;
-    if (st && (st.fsGuard || st.fsOverlay || st.fsCard)) return;     // kart/pencere kapandı, hâlâ sitedeyiz
+    if (st && (st.fsGuard || st.fsOverlay || st.fsCard || st.fsAv)) return;     // kart/pencere kapandı, hâlâ sitedeyiz
     if (armed) { armed = false; clearTimeout(armTimer); history.back(); return; }   // ikinci basış: çık
     armed = true;
     showToast("Çıkmak için tekrar geri tuşuna basın");
@@ -3576,6 +3580,13 @@ body.k-lock{overflow:hidden}
 
 <!-- ===== PROFİL RESMİ ===== -->
 <style>
+#menuAvatar{cursor:pointer}
+#avViewer{position:fixed;inset:0;z-index:100001;display:none;align-items:center;justify-content:center;flex-direction:column;gap:18px;background:rgba(0,0,0,.92);padding:20px}
+#avViewer.open{display:flex}
+#avViewer img{width:min(86vw,70vh,480px);aspect-ratio:1;object-fit:cover;border-radius:50%;border:3px solid #7ee000;box-shadow:0 10px 50px rgba(0,0,0,.7)}
+#avViewer .av-name{color:#fff;font-weight:800;font-size:18px}
+#avViewer .av-x{position:absolute;top:14px;right:14px;width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.14);color:#fff;font-size:24px;cursor:pointer}
+#avViewer .av-ch{background:#7ee000;color:#10200a;border:0;border-radius:12px;padding:12px 20px;font-weight:800;font-size:15px;cursor:pointer}
 .by-av{width:20px;height:20px;border-radius:50%;object-fit:cover;vertical-align:middle;margin-right:6px}
 </style>
 <script>
@@ -3595,6 +3606,30 @@ body.k-lock{overflow:hidden}
     if (r.error) { if (/avatar_url/i.test(r.error.message || "")) throw new Error(SQL_HINT); throw r.error; }
     if (!r.data || !r.data.length) throw new Error("Önce bir kullanıcı adı belirlemelisin.");
   }
+  /* profil resmine basınca büyük göster */
+  var viewer = document.createElement("div"); viewer.id = "avViewer";
+  viewer.innerHTML = '<button class="av-x" type="button" aria-label="Kapat">×</button><img alt=""><div class="av-name"></div><button class="av-ch" type="button">🖼️ Resmi değiştir</button>';
+  document.body.appendChild(viewer);
+  function closeViewer(fromPop) {
+    if (!viewer.classList.contains("open")) return;
+    viewer.classList.remove("open");
+    if (!fromPop && history.state && history.state.fsAv) history.back();
+  }
+  window.addEventListener("popstate", function () { closeViewer(true); });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape") closeViewer(); });
+  document.getElementById("menuAvatar").addEventListener("click", function () {
+    if (!currentUid) return;
+    var av = AV[currentUid];
+    if (!av) { document.getElementById("changeAvatar").click(); return; }   // resim yoksa direkt seçtir
+    viewer.querySelector("img").src = av;
+    viewer.querySelector(".av-name").textContent = PN[currentUid] || "";
+    profileMenu.hidden = true;
+    viewer.classList.add("open");
+    try { history.pushState({ fsAv: 1 }, ""); } catch (_) {}
+  });
+  viewer.querySelector(".av-x").addEventListener("click", function () { closeViewer(); });
+  viewer.addEventListener("click", function (e) { if (e.target === viewer) closeViewer(); });
+  viewer.querySelector(".av-ch").addEventListener("click", function () { closeViewer(); document.getElementById("changeAvatar").click(); });
   document.getElementById("changeAvatar").addEventListener("click", function () {
     profileMenu.hidden = true;
     if (!currentUid) return;
@@ -3605,7 +3640,7 @@ body.k-lock{overflow:hidden}
     var f = fileEl.files[0]; if (!f || !currentUid) return;
     try {
       if (!/^image\//.test(f.type)) throw new Error("Bir resim dosyası seç.");
-      var blob = await squareJpeg(f, 256);
+      var blob = await squareJpeg(f, 512);
       var old = AV[currentUid];
       var path = currentUid + "/avatar/" + Date.now() + ".jpg";
       var up = await supabaseClient.storage.from("mods").upload(path, blob, { contentType: "image/jpeg" });
