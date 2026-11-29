@@ -473,6 +473,17 @@ body.has-slider .search-wrap{margin-top:16px!important}
       <p class="up-note">Sadece kendi yaptığın ya da paylaşma iznin olan modları yükle. Dosyalar virüs taramasından geçmez.</p>
       <button type="submit" id="upSubmit">Yükle</button>
     </form>
+    <button type="button" id="bkToggle" class="bk-link">📦 Birden fazla modu toplu yükle</button>
+    <div id="bkPanel" hidden>
+      <button type="button" id="bkBack" class="bk-link">← Tek mod yükle</button>
+      <label class="up-label" for="bkFiles">Mod dosyaları (.zip, birden fazla seçebilirsin, en fazla 30)</label>
+      <input id="bkFiles" type="file" accept=".zip" multiple>
+      <label class="up-label" for="bkShared">Ortak fotoğraflar (isteğe bağlı): kendi fotoğrafı olmayan modlar bunları kullanır</label>
+      <input id="bkShared" type="file" accept="image/*" multiple>
+      <div id="bkList"></div>
+      <button type="button" id="bkGo" disabled>Hepsini yükle</button>
+      <p id="bkMsg" class="up-note"></p>
+    </div>
     <p id="upMsg"></p>
   </div>
 </div>
@@ -3393,6 +3404,160 @@ body.k-lock{overflow:hidden}
     showToast("Çıkmak için tekrar geri tuşuna basın");
     try { history.pushState({ fsGuard: 1 }, ""); } catch (_) {}
     armTimer = setTimeout(function () { armed = false; }, 2500);
+  });
+})();
+</script>
+
+<!-- ===== TOPLU MOD YÜKLEME ===== -->
+<style>
+.bk-link{background:none;border:0;color:#7ee000;font-weight:700;padding:10px 0;cursor:pointer;text-align:left;font-size:14px}
+#bkPanel input[type=file]{width:100%}
+.bk-row{border:1px solid #2c3830;border-radius:14px;padding:12px;margin:12px 0;background:#111611;display:grid;gap:8px}
+.bk-name{display:flex;justify-content:space-between;gap:8px;align-items:center;font-weight:700;font-size:13px;word-break:break-all}
+.bk-st{font-weight:800;font-size:12px;white-space:nowrap}
+.bk-st.ok{color:#7ee000}.bk-st.err{color:#ff9a8a}
+.bk-row .up-note{margin:0}
+.bk-rm{justify-self:start;background:none;border:0;color:#aab5ac;font-size:12px;padding:0;cursor:pointer;text-decoration:underline}
+</style>
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var form = $("uploadForm"), panel = $("bkPanel"), toggle = $("bkToggle"), back = $("bkBack");
+  var filesEl = $("bkFiles"), sharedEl = $("bkShared"), list = $("bkList"), go = $("bkGo"), msg = $("bkMsg");
+  if (!form || !panel) return;
+  var rows = [], token = 0, transQueue = Promise.resolve();
+
+  toggle.addEventListener("click", function () { form.hidden = true; toggle.hidden = true; panel.hidden = false; $("upMsg").textContent = ""; });
+  back.addEventListener("click", function () { form.hidden = false; toggle.hidden = false; panel.hidden = true; });
+
+  function gameOptions() { return Array.prototype.map.call($("upGame").options, function (o) { return o.value; }).filter(Boolean); }
+  function resolveGame(file, dg, guess) {
+    var fm = file.name.match(/(?:^|[^a-z0-9])FS[\s_\-]?(\d\d)(?!\d)/i);
+    var game = dg || (fm ? "FS" + fm[1] : null), guessed = false;
+    if (!game && guess) { game = guess; guessed = true; }
+    var orig = game, mapped = !!(game && GAME_MAP[game]);
+    if (mapped) game = GAME_MAP[game];
+    var ok = gameOptions().indexOf(game) !== -1;
+    if (guessed && !ok) game = null;
+    return { game: ok ? game : "", seen: game, orig: orig, ok: ok, guessed: guessed, mapped: mapped };
+  }
+
+  function makeRow(file) {
+    var r = { file: file, done: false, descAuto: true, category: "Diğer Modlar", brand: null, game: "" };
+    var el = document.createElement("div"); el.className = "bk-row";
+    el.innerHTML = '<div class="bk-name"><span></span><span class="bk-st"></span></div>' +
+      '<input class="bk-title" type="text" placeholder="Mod adı">' +
+      '<textarea class="bk-desc" rows="3" placeholder="Açıklama"></textarea>' +
+      '<p class="up-note bk-note"></p>' +
+      '<select class="bk-game" style="display:none"><option value="">Oyun sürümünü seç...</option></select>' +
+      '<label class="up-label">Bu modun fotoğrafı (ortak foto seçtiysen gerekmez)</label>' +
+      '<input class="bk-img" type="file" accept="image/*" multiple>' +
+      '<button type="button" class="bk-rm">Listeden kaldır</button>';
+    el.firstChild.firstChild.textContent = "📦 " + file.name;
+    r.el = el; r.st = el.querySelector(".bk-st"); r.title = el.querySelector(".bk-title"); r.desc = el.querySelector(".bk-desc");
+    r.note = el.querySelector(".bk-note"); r.gameSel = el.querySelector(".bk-game"); r.img = el.querySelector(".bk-img");
+    gameOptions().forEach(function (g) { var o = document.createElement("option"); o.textContent = g; o.value = g; r.gameSel.appendChild(o); });
+    r.desc.addEventListener("input", function () { r.descAuto = false; });
+    r.gameSel.addEventListener("change", function () { r.game = r.gameSel.value; });
+    el.querySelector(".bk-rm").addEventListener("click", function () { rows = rows.filter(function (x) { return x !== r; }); el.remove(); updateGo(); });
+    return r;
+  }
+  function updateGo() { go.disabled = !rows.some(function (r) { return !r.done; }); }
+
+  async function fillRow(r, myToken) {
+    r.note.textContent = "Okunuyor...";
+    var sub = await detectCategory(r.file);
+    if (myToken !== token) return;
+    var title = detectedTitle, desc = detectedDesc, lang = detectedDescLang, brand = detectedBrand;
+    var g = resolveGame(r.file, detectedGame, detectedGuess);
+    r.category = sub || "Diğer Modlar";
+    r.brand = (brand && !/^(none|)$/i.test(brand)) ? brand.toUpperCase() : null;
+    r.title.value = title || r.file.name.replace(/\.zip$/i, "");
+    r.desc.value = desc || "";
+    r.game = g.game; r.gameSel.value = g.game;
+    var notes = [r.category];
+    if (g.ok && !g.guessed) { notes.push(g.mapped ? g.orig + "'ten dönüştürüldü, " + g.game + "'ya eklenecek" : g.game); r.gameSel.style.display = "none"; }
+    else if (g.ok) { notes.push("oyun sürümü tahmin edildi: " + g.game + " (yanlışsa değiştir)"); r.gameSel.style.display = ""; }
+    else if (g.seen) { notes.push("bu mod " + g.seen + " için görünüyor, sitede sadece FS20/FS23/FS26 var"); r.gameSel.style.display = ""; }
+    else { notes.push("oyun sürümü anlaşılamadı, aşağıdan seç"); r.gameSel.style.display = ""; }
+    r.note.textContent = "Kategori: " + notes.join(" · ");
+    if (desc && lang !== "tr" && !looksTurkish(desc)) {
+      var base = r.note.textContent;
+      r.note.textContent = base + " · açıklama çevrilecek...";
+      transQueue = transQueue.then(async function () {
+        try {
+          var tr = await translateToTr(desc, lang);
+          if (r.descAuto && r.desc.value === desc) { r.desc.value = tr; r.note.textContent = base + " · açıklama Türkçeye çevrildi"; }
+          else r.note.textContent = base;
+        } catch (_) { r.note.textContent = base + " · açıklama çevrilemedi, orijinal bırakıldı"; }
+      });
+    }
+  }
+
+  filesEl.addEventListener("change", async function () {
+    var my = ++token;
+    list.innerHTML = ""; rows = []; msg.textContent = ""; updateGo();
+    var fs = Array.prototype.slice.call(filesEl.files).slice(0, 30);
+    if (filesEl.files.length > 30) msg.textContent = "En fazla 30 mod seçilebilir, ilk 30'u alındı.";
+    fs.forEach(function (f) { var r = makeRow(f); rows.push(r); list.appendChild(r.el); });
+    updateGo();
+    for (var i = 0; i < rows.length; i++) { if (my !== token) return; await fillRow(rows[i], my); }
+  });
+
+  go.addEventListener("click", async function () {
+    if (!supabaseClient) { msg.textContent = "Hata: Supabase yüklenemedi."; return; }
+    var sharedFiles = Array.prototype.slice.call(sharedEl.files);
+    if (sharedFiles.length > 10) { msg.textContent = "Ortak fotoğraf en fazla 10 olabilir."; return; }
+    var todo = rows.filter(function (r) { return !r.done; }), bad = 0;
+    todo.forEach(function (r) {
+      var own = r.img.files.length, err = "";
+      if (!r.title.value.trim()) err = "Mod adı boş";
+      else if (!r.game) err = "Oyun sürümü seçilmedi";
+      else if (!own && !sharedFiles.length) err = "Fotoğraf yok";
+      else if (own > 10) err = "En fazla 10 foto";
+      r.st.textContent = err ? "✖ " + err : ""; r.st.className = "bk-st" + (err ? " err" : "");
+      if (err) bad++;
+    });
+    if (bad) { msg.textContent = bad + " modda eksik var, kırmızı yazılara bak."; return; }
+    go.disabled = true; filesEl.disabled = true; sharedEl.disabled = true;
+    var okCount = 0;
+    try {
+      var ud = await supabaseClient.auth.getUser();
+      var uid = ud.data && ud.data.user && ud.data.user.id;
+      if (!uid) throw new Error("Önce giriş yapmalısın.");
+      var sharedBlobs = [];
+      for (var k = 0; k < sharedFiles.length; k++) sharedBlobs.push(await resizeImage(sharedFiles[k]));
+      for (var i = 0; i < todo.length; i++) {
+        var r = todo[i];
+        msg.textContent = "Yükleniyor " + (i + 1) + "/" + todo.length + "...";
+        try {
+          var stamp = Date.now() + "" + i;
+          var path = uid + "/" + stamp + "/" + r.file.name;
+          await uploadWithProgress(path, r.file, function (p) { r.st.className = "bk-st"; r.st.textContent = "%" + p; });
+          var blobs = r.img.files.length ? [] : sharedBlobs;
+          if (r.img.files.length) for (var q = 0; q < r.img.files.length; q++) blobs.push(await resizeImage(r.img.files[q]));
+          var urls = [];
+          for (var j = 0; j < blobs.length; j++) {
+            var ext = blobs[j].type === "image/png" ? "png" : "jpg";
+            var ip = uid + "/" + stamp + "/foto" + (j + 1) + "_" + Math.random().toString(36).slice(2, 8) + "." + ext;
+            var ui = await supabaseClient.storage.from("mods").upload(ip, blobs[j], { contentType: blobs[j].type || "image/jpeg" });
+            if (ui.error) throw ui.error;
+            urls.push(supabaseClient.storage.from("mods").getPublicUrl(ip).data.publicUrl);
+          }
+          var pub = supabaseClient.storage.from("mods").getPublicUrl(path);
+          var ins = await supabaseClient.from("mods").insert({
+            title: r.title.value.trim(), description: r.desc.value.trim(), game: r.game, platform: "Android",
+            category: r.category, brand: r.brand, file_path: path, file_url: pub.data.publicUrl,
+            status: "approved", owner_id: uid, image_url: urls[0], images: urls
+          });
+          if (ins.error) throw ins.error;
+          r.done = true; okCount++; r.st.className = "bk-st ok"; r.st.textContent = "✔ Yüklendi";
+        } catch (e) { r.st.className = "bk-st err"; r.st.textContent = "✖ " + (e.message || e); }
+      }
+      msg.textContent = okCount + "/" + todo.length + " mod yüklendi." + (okCount < todo.length ? " Hatalı olanları düzeltip tekrar bas." : "");
+      if (okCount) await loadMods();
+    } catch (e) { msg.textContent = "Hata: " + (e.message || e); }
+    finally { filesEl.disabled = false; sharedEl.disabled = false; updateGo(); }
   });
 })();
 </script>
