@@ -3782,6 +3782,7 @@ body.k-lock{overflow:hidden}
     $("edGame").value = m.game || "";
     $("edFileName").textContent = "Şu anki dosya: " + ((m.file_path || "").split("/").pop() || "—");
     $("edZip").value = ""; $("edAddImg").value = ""; $("edMsg").textContent = "";
+    $("edTitle").dataset.manual = "0"; $("edDesc").dataset.manual = "0";
     $("edSave").disabled = false;
     renderPhotos();
     modal.classList.add("open"); modal.scrollTop = 0;
@@ -3793,6 +3794,32 @@ body.k-lock{overflow:hidden}
     var room = 10 - keep.length - add.length;
     if (fs.length > room) $("edMsg").textContent = "En fazla 10 fotoğraf olabilir, " + Math.max(room, 0) + " tanesi eklendi.";
     add = add.concat(fs.slice(0, Math.max(room, 0))); $("edAddImg").value = ""; renderPhotos();
+  });
+  /* Elle yazılan ad/açıklama, yeni zip seçilince ezilmesin */
+  ["edTitle", "edDesc"].forEach(function (id) { $(id).addEventListener("input", function () { $(id).dataset.manual = "1"; }); });
+
+  /* Yeni .zip seçilince modDesc.xml'den ad ve açıklamayı oku (önce Türkçe, yoksa İngilizce + otomatik Türkçe çeviri) */
+  $("edZip").addEventListener("change", async function () {
+    var f = $("edZip").files[0], msg = $("edMsg");
+    if (!f) return;
+    msg.textContent = "modDesc.xml okunuyor...";
+    try {
+      await detectCategory(f);   /* detectedTitle / detectedDesc / detectedDescLang değişkenlerini doldurur */
+      var tEl = $("edTitle"), dEl = $("edDesc"), did = [];
+      if (detectedTitle && tEl.dataset.manual !== "1") { tEl.value = detectedTitle; did.push("ad"); }
+      if (detectedDesc && dEl.dataset.manual !== "1") {
+        dEl.value = detectedDesc; did.push("açıklama");
+        if (detectedDescLang !== "tr" && !looksTurkish(detectedDesc)) {
+          var mine = detectedDesc, lang = detectedDescLang;
+          msg.textContent = "Açıklama Türkçeye çevriliyor...";
+          try {
+            var tr = await translateToTr(mine, lang);
+            if (dEl.dataset.manual !== "1" && dEl.value === mine) dEl.value = tr;
+          } catch (_) { msg.textContent = "Açıklama çevrilemedi, orijinal metin bırakıldı."; return; }
+        }
+      }
+      msg.textContent = did.length ? "modDesc.xml'den dolduruldu: " + did.join(" ve ") + " (istersen düzenleyebilirsin)." : "";
+    } catch (_) { msg.textContent = ""; }
   });
   $("edCancel").addEventListener("click", function () { closeEdit(); });
   modal.addEventListener("click", function (e) { if (e.target === modal) closeEdit(); });
