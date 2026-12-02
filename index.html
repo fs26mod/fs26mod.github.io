@@ -9,7 +9,7 @@
 <meta name="google-site-verification" content="xPgNAo09-nxat6Yq7r0fInY7F6ayTSWhJE5Hn8wqZSQ" />
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#7D9000">
-<meta name="description" content="FS26 MOD - Android için Farming Simulator 20, 23 ve 26 modları. Traktör, ekipman, harita ve daha fazlası tek adreste.">
+<meta name="description" content="Android için ücretsiz Farming Simulator 26, 23 ve 20 modları indir. Traktör, biçerdöver, römork, harita ve ekipman modları; Türkçe kurulum rehberi, puan ve yorumlarla tek adreste.">
 <meta name="robots" content="index, follow">
 <link rel="canonical" href="https://fs26mod.github.io/">
 <meta name="author" content="FS26 MOD (@fssikayet.iletisim)">
@@ -17,7 +17,7 @@
 <meta property="og:type" content="website">
 <meta property="og:locale" content="tr_TR">
 <meta property="og:site_name" content="FS26 MOD">
-<meta property="og:title" content="FS26 MOD | Farming Simulator 26 Modları">
+<meta property="og:title" content="FS26, FS23, FS20 Modları İndir | Android Farming Simulator Mod Sitesi - FS26 MOD">
 <meta property="og:description" content="Android için Farming Simulator 20, 23 ve 26 modları tek adreste.">
 <meta property="og:url" content="https://fs26mod.github.io/">
 <meta name="twitter:card" content="summary_large_image">
@@ -36,7 +36,7 @@
 <meta name="twitter:title" content="FS26 MOD | Farming Simulator 26 Modları">
 <meta name="twitter:description" content="Android için Farming Simulator 20, 23 ve 26 modları tek adreste.">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"FS26 MOD","alternateName":["FS26MOD","FS26 MOD Farming Simulator"],"url":"https://fs26mod.github.io/","inLanguage":"tr","publisher":{"@type":"Organization","name":"FS26 MOD","sameAs":["https://www.instagram.com/fssikayet.iletisim"]}}</script>
-<title>FS26 MOD | Farming Simulator 26 Modları</title>
+<title>FS26, FS23, FS20 Modları İndir | Android Farming Simulator Mod Sitesi - FS26 MOD</title>
 <style>
 *{box-sizing:border-box} :root{--bg:#0c100d;--panel:#171d19;--line:#2c3830;--green:#7ee000;--lime:#a5f52a;--text:#f3f7f2;--muted:#aab5ac}
 html{scroll-behavior:smooth}body{margin:0;background:radial-gradient(ellipse at 50% 0,#1b281d 0,#0c100d 55%);color:var(--text);font-family:Arial,Helvetica,sans-serif}
@@ -386,6 +386,8 @@ body.has-slider .search-wrap{margin-top:16px!important}
 </style>
 </head>
 <body>
+<noscript><h1>FS26, FS23 ve FS20 Modları - Android</h1><p>Android için ücretsiz Farming Simulator 26, 23 ve 20 modları indir. Traktör, biçerdöver, römork, harita ve ekipman modları; Türkçe kurulum rehberi, puan ve yorumlarla tek adreste.</p><ul><li>Farming Simulator 26 (FS26) modları</li><li>Farming Simulator 23 (FS23) modları</li><li>Farming Simulator 20 (FS20) modları</li><li>Traktör, biçerdöver, römork, balya, harita modları</li></ul></noscript>
+
 <header class="topbar">
   <a class="brand" href="#"><span class="tractor">🚜</span><span><b>FS26 <i>MOD</i></b><small>En iyi FS26 modları burada!</small></span></a>
   <button class="menu-toggle" id="menuToggle" aria-label="Menüyü aç">☰</button>
@@ -2411,20 +2413,16 @@ document.getElementById("myPending").addEventListener("click", () => {
 });
 /* ---------- Ziyaretçi sayacı: kayıt herkesten, okuma SADECE admin (Supabase visit_stats) ---------- */
 (function () {
-  if (!/[?&]sayactest=1/.test(location.search)) return;
-  setTimeout(async () => {
-    const out = [];
-    if (!supabaseClient) { showToast("TEST: Supabase kütüphanesi yüklenemedi"); return; }
-    try { const a = await supabaseClient.rpc("log_visit", { p_vid: "test", p_ref: "test", p_lang: "test" }); out.push("ziyaretçi: " + (a.error ? "HATA " + a.error.message : "OK")); } catch (e) { out.push("ziyaretçi: HATA " + e); }
-    try { const b = await supabaseClient.rpc("inc_download", { mod_id: "0" }); out.push("indirme: " + (b.error ? "HATA " + b.error.message : "OK")); } catch (e) { out.push("indirme: HATA " + e); }
-    showToast("TEST v4 | " + out.join(" | "));
-    alert("TEST v4\n" + out.join("\n"));
-  }, 1200);
-})();
-(function () {
   if (!supabaseClient) return;
+  if (/[?&]sayactest/.test(location.search)) { try { localStorage.setItem("fs_nocount", "1"); } catch (_) {} return; }
   try { if (localStorage.getItem("fs_nocount") || sessionStorage.getItem("fs_visit")) return; } catch (_) {}
   setTimeout(async () => {
+    if (isAdmin) return;
+    try {
+      const ses = await supabaseClient.auth.getSession();
+      const em = ((ses.data && ses.data.session && ses.data.session.user && ses.data.session.user.email) || "").toLowerCase();
+      if (em && em === ADMIN_EMAIL) { try { localStorage.setItem("fs_nocount", "1"); } catch (_) {} return; }
+    } catch (_) {}
     if (isAdmin) return;
     try { if (localStorage.getItem("fs_nocount")) return; } catch (_) {}
     let vid = "";
@@ -2435,7 +2433,7 @@ document.getElementById("myPending").addEventListener("click", () => {
       if (r.error) { console.warn("Ziyaretçi kaydı başarısız:", r.error.message); return; }
       try { sessionStorage.setItem("fs_visit", "1"); } catch (_) {}
     } catch (e) { console.warn("Ziyaretçi kaydı hatası:", e); }
-  }, 800);
+  }, 3500);
 })();
 document.getElementById("myStats").addEventListener("click", async () => {
   profileMenu.hidden = true;
