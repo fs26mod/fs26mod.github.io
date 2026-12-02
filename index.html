@@ -2448,8 +2448,16 @@ document.getElementById("myStats").addEventListener("click", async () => {
   box.style.display = "flex";
   const bindClose = () => box.querySelectorAll("[data-stclose]").forEach(b => { b.onclick = () => { box.style.display = "none"; }; });
   const card = (inner) => '<div style="background:#0d100d;border:1px solid #2a3a1a;border-radius:18px;padding:18px;width:100%;max-width:420px;max-height:88vh;overflow:auto;color:#f2f5f2">' + inner + '</div>';
-  box.innerHTML = card("Yükleniyor…");
-  const { data, error } = await supabaseClient.rpc("visit_stats");
+  box.innerHTML = card('Yükleniyor…<div style="margin-top:12px"><button data-stclose style="padding:10px 16px;border-radius:12px;border:0;background:#1d261d;color:#fff;font-size:14px">Kapat</button></div>');
+  bindClose();
+  let data = null, error = null;
+  try {
+    const res = await Promise.race([
+      supabaseClient.rpc("visit_stats"),
+      new Promise((_, rej) => setTimeout(() => rej(new Error("Zaman aşımı: sunucu 12 saniyede cevap vermedi. İnterneti kontrol edip tekrar dene.")), 12000))
+    ]);
+    data = res.data; error = res.error;
+  } catch (e) { error = e; }
   if (error || !data) {
     box.innerHTML = card('<b>İstatistik alınamadı</b><p style="font-size:14px;opacity:.8">' + esc((error && error.message) || "") + '</p><p style="font-size:13px;opacity:.7">ziyaretci_sayaci.sql dosyasını Supabase SQL Editor\'de çalıştırdığından ve admin hesabıyla girdiğinden emin ol.</p><button data-stclose style="margin-top:10px;padding:12px 18px;border-radius:12px;border:0;background:#7ee000;font-weight:800;font-size:15px">Kapat</button>');
     bindClose();
