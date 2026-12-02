@@ -2410,6 +2410,17 @@ document.getElementById("myPending").addEventListener("click", () => {
 });
 /* ---------- Ziyaretçi sayacı: kayıt herkesten, okuma SADECE admin (Supabase visit_stats) ---------- */
 (function () {
+  if (!/[?&]sayactest=1/.test(location.search)) return;
+  setTimeout(async () => {
+    const out = [];
+    if (!supabaseClient) { showToast("TEST: Supabase kütüphanesi yüklenemedi"); return; }
+    try { const a = await supabaseClient.from("visits").insert({ visitor_id: "test", referrer: "test", lang: "test" }); out.push("ziyaretçi: " + (a.error ? "HATA " + a.error.message : "OK")); } catch (e) { out.push("ziyaretçi: HATA " + e); }
+    try { const b = await supabaseClient.rpc("inc_download", { mod_id: "0" }); out.push("indirme: " + (b.error ? "HATA " + b.error.message : "OK")); } catch (e) { out.push("indirme: HATA " + e); }
+    showToast("TEST v3 | " + out.join(" | "));
+    alert("TEST v3\n" + out.join("\n"));
+  }, 1200);
+})();
+(function () {
   if (!supabaseClient) return;
   try { if (localStorage.getItem("fs_nocount") || sessionStorage.getItem("fs_visit")) return; } catch (_) {}
   setTimeout(async () => {
