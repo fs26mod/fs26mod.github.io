@@ -540,7 +540,7 @@ body.has-slider .search-wrap{margin-top:16px!important}
 
 <section id="mods" class="mods-section">
   <div class="section-heading"><div><span class="star">★</span><h2>Modları keşfet</h2></div><span class="muted" id="resultCount">Örnek içerikler</span></div>
-  <select id="sortSel" aria-label="Sırala"><option value="new">🆕 En yeni</option><option value="trend">⬇ En çok indirilen</option><option value="rated">★ En yüksek puanlı</option></select>
+  <select id="sortSel" aria-label="Sırala"><option value="new">🆕 En yeni</option><option value="trend">⬇ En çok indirilen</option><option value="rated">★ En yüksek puanlı</option><option value="top10">🏆 Topluluk Top 10</option></select>
   <div class="filters game-filters" aria-label="Oyun sürümü filtresi">
     <button class="game-filter active" data-game="Tümü">Tüm oyunlar</button>
     <button class="game-filter" data-game="FS26"><i class="gbadge sm g26">26</i> FS26</button>
@@ -2029,6 +2029,7 @@ function filterMods() {
   if (sortMode === 'trend') matched.sort((a, b) => ((modData[b.dataset.id] || {}).downloads || 0) - ((modData[a.dataset.id] || {}).downloads || 0));
   if (sortMode === 'rated') { const av = c => { const o = RT[c.dataset.id]; return o && o.n ? o.sum / o.n : 0; }; matched.sort((a, b) => av(b) - av(a)); }
   matched.sort((a, b) => (b.dataset.featured === '1') - (a.dataset.featured === '1'));
+  if (sortMode === 'top10') { const sc = c => { const o = RT[c.dataset.id]; const m = modData[c.dataset.id] || {}; return (o && o.n ? o.sum / o.n : 0) * 10 + Math.min(Number(m.downloads) || 0, 200) / 10; }; matched.sort((a, b) => sc(b) - sc(a)); matched = matched.slice(0, 10); }
   const shown = matched.length;
   currentPage = 1;
   renderPage(false);
@@ -3894,6 +3895,111 @@ body.k-lock{overflow:hidden}
       await loadMods();
     } catch (e) { msg.textContent = "Kaydedilemedi: " + (e.message || e); btn.disabled = false; }
   });
+})();
+</script>
+
+<style>
+.x-chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.x-chip{font-size:12px;padding:4px 9px;border-radius:99px;background:#1d261d;border:1px solid #2a3a1a;color:#dfe8d0}.x-chip.ok{color:#7ee000}
+.x-badge{position:absolute;left:8px;bottom:8px;z-index:3;font-size:12px;font-weight:700;padding:4px 9px;border-radius:99px;background:#000b;color:#ffd24a;font-style:normal}.x-badge+.x-badge{bottom:36px}
+.x-sim{margin:8px 0;font-size:12px;opacity:.9}.x-sim button,.x-fol,.x-vote{font-size:12px;padding:6px 10px;border-radius:10px;border:1px solid #2a3a1a;background:#141a14;color:#fff;margin:3px 3px 0 0}
+.x-fol.on{background:#7ee000;color:#000}
+.mod-grid .mod-card:not(.open) .x-chips,.mod-grid .mod-card:not(.open) .x-sim,.mod-grid .mod-card:not(.open) .x-fol,.mod-grid .mod-card:not(.open) .mod-meta .x-chip{display:none!important}
+.mod-grid .mod-card.open .x-badge{left:66px;bottom:auto;top:62px}.mod-grid .mod-card.open .x-badge+.x-badge{top:92px}
+</style>
+<script>
+(function(){
+  var g=document.getElementById("modGrid"); if(!g) return;
+  var LS=function(k,d){try{return JSON.parse(localStorage.getItem(k))||d}catch(_){return d}},SV=function(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(_){}};
+  var sizes=LS("fs_sz",{}),fol=[],FM={},fok=true,lastUid=null;
+  function paint(){
+    document.querySelectorAll("[data-fc]").forEach(function(c){var n=(FM[c.dataset.fc]||[]).length;c.textContent="👥 "+n+" takipçi"});
+    document.querySelectorAll("[data-fol]").forEach(function(b){var on=fol.indexOf(b.dataset.fol)>-1;b.classList.toggle("on",on);b.textContent=on?"✓ Takipte":"➕ Takip et"});
+    var me=document.getElementById("xMyFol");if(me)me.textContent="👥 Takipçilerim ("+((FM[currentUid]||[]).length)+")";
+  }
+  function loadFol(){
+    if(!window.supabaseClient&&typeof supabaseClient==="undefined")return;
+    supabaseClient.from("follows").select("follower_id,followed_id").then(function(r){
+      if(r.error){fok=false;return}fok=true;FM={};
+      (r.data||[]).forEach(function(x){(FM[x.followed_id]||(FM[x.followed_id]=[])).push(x.follower_id)});
+      fol=Object.keys(FM).filter(function(k){return currentUid&&FM[k].indexOf(currentUid)>-1});paint();
+    });
+  }
+  setTimeout(loadFol,1500);
+  setInterval(function(){if(typeof currentUid!=="undefined"&&currentUid!==lastUid){lastUid=currentUid;loadFol()}},2000);
+  var fmt=function(b){return b>=1048576?(b/1048576).toFixed(b>=1.05e8?0:1)+" MB":Math.max(1,Math.round(b/1024))+" KB"};
+  var esc2=function(t){return String(t==null?"":t).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})};
+  var DAY=864e5;
+  var io=("IntersectionObserver" in window)?new IntersectionObserver(function(es){es.forEach(function(e){if(!e.isIntersecting)return;io.unobserve(e.target);sizeFor(e.target)})},{rootMargin:"200px"}):null;
+  function sizeFor(card){
+    var m=modData[card.dataset.id]; if(!m||!m.file_path||!m.file_url) return;
+    var put=function(b){var c=card.querySelector(".x-size");if(c)c.textContent="📦 "+fmt(b)};
+    if(sizes[m.id]) return put(sizes[m.id]);
+    fetch(m.file_url,{method:"HEAD"}).then(function(r){var b=+r.headers.get("content-length");if(b){sizes[m.id]=b;SV("fs_sz",sizes);put(b)}}).catch(function(){});
+  }
+  function deco(card){
+    if(card.dataset.xd) return; var m=modData[card.dataset.id]; if(!m) return; card.dataset.xd="1";
+    var img=card.querySelector(".mod-image"),now=Date.now(),o=(typeof RT!=="undefined"&&RT[m.id])||{n:0,sum:0};
+    var add=function(t){if(img)img.insertAdjacentHTML("beforeend",'<em class="x-badge">'+t+"</em>")};
+    if(m.updated_at&&m.created_at&&new Date(m.updated_at)-new Date(m.created_at)>DAY&&now-new Date(m.updated_at)<14*DAY) add("🔄 Güncellendi");
+    if((Number(m.downloads)||0)>=50||(o.n>=3&&o.sum/o.n>=4.5)) add("⭐ Kullanıcı favorisi");
+    var d=String(m.description||""),ch=[];
+    if(!m.status||m.status==="approved") ch.push('<span class="x-chip ok">✅ Onaylı dosya</span>');
+    if(m.file_path) ch.push('<span class="x-chip x-size">📦 …</span>'); else ch.push('<span class="x-chip">🔗 Harici link</span>');
+    [["Gereksinim","🧩"],["Çok oyunculu","👥"],["Sürüm","🏷"],["Güncelleme notu","📝"]].forEach(function(k){
+      var r=new RegExp(k[0]+"\\s*[:：]\\s*([^\\n]{1,80})","i").exec(d); if(r) ch.push('<span class="x-chip">'+k[1]+" "+k[0]+": "+esc2(r[1].trim())+"</span>");
+    });
+    var meta=card.querySelector(".mod-meta"); if(meta) meta.insertAdjacentHTML("afterend",'<div class="x-chips">'+ch.join("")+"</div>");
+    var by=card.querySelector(".by");
+    if(by&&m.owner_id){
+      var cnt=Object.keys(modData).filter(function(k){return modData[k].owner_id===m.owner_id}).length;
+      by.insertAdjacentHTML("afterend",'<button class="x-fol" data-fol="'+esc2(m.owner_id)+'">➕ Takip et</button><small class="x-chip" data-fc="'+esc2(m.owner_id)+'">👥 0 takipçi</small>'+(cnt>1?'<small class="x-chip">'+cnt+" mod</small>":""));paint();
+    }
+    var sim=Object.keys(modData).map(function(k){return modData[k]}).filter(function(x){return x.id!==m.id&&x.game===m.game&&x.category===m.category&&(!x.status||x.status==="approved")}).slice(0,3);
+    var ac=card.querySelector(".card-actions");
+    if(sim.length&&ac) ac.insertAdjacentHTML("beforebegin",'<div class="x-sim">Benzer modlar: '+sim.map(function(x){return '<button data-sim="'+esc2(x.title)+'">'+esc2(x.title).slice(0,28)+"</button>"}).join("")+"</div>");
+    if(io) io.observe(card); else sizeFor(card);
+  }
+  function run(){g.querySelectorAll(".mod-card").forEach(deco);if(typeof currentUid!=="undefined"&&currentUid)g.querySelectorAll('[data-fol="'+currentUid+'"]').forEach(function(b){b.remove()})}
+  new MutationObserver(run).observe(g,{childList:true}); run(); setInterval(run,2500);
+  document.addEventListener("click",function(e){
+    var f=e.target.closest&&e.target.closest("[data-fol]"),sm=e.target.closest&&e.target.closest("[data-sim]");
+    if(f){var id=f.dataset.fol;
+      if(typeof currentUid==="undefined"||!currentUid){if(typeof showToast==="function")showToast("Takip etmek için giriş yapmalısın.");return}
+      if(id===currentUid){f.remove();return}
+      var on=fol.indexOf(id)>-1;
+      (on?supabaseClient.from("follows").delete().eq("follower_id",currentUid).eq("followed_id",id):supabaseClient.from("follows").insert({follower_id:currentUid,followed_id:id})).then(function(r){
+        if(r.error){if(typeof showToast==="function")showToast("Takip edilemedi: "+r.error.message+" (follows tablosu kurulu mu?)");return}
+        loadFol();
+      });
+    }
+    if(sm){var s=document.getElementById("search");s.value=sm.dataset.sim;s.dispatchEvent(new Event("input"));if(typeof filterMods==="function")filterMods();window.scrollTo({top:0,behavior:"smooth"})}
+    var v=e.target.closest&&e.target.closest("[data-vote]");if(v){var t=document.getElementById("cmText");if(t){t.value=v.dataset.vote+" "+t.value}}
+  });
+  var mm=document.getElementById("myMods");
+  if(mm){var fb=document.createElement("button");fb.id="xMyFol";fb.className=mm.className;fb.type="button";fb.textContent="👥 Takipçilerim (0)";
+    fb.onclick=function(){var pm=document.getElementById("profileMenu");if(pm)pm.hidden=true;
+      var list=(FM[currentUid]||[]).map(function(u){return '<div style="padding:8px 0;border-bottom:1px solid #1d261d">👤 '+esc2((typeof PN!=="undefined"&&PN[u])||"Oyuncu")+"</div>"}).join("")||'<p style="opacity:.7">Henüz takipçin yok.</p>';
+      var o=document.createElement("div");o.style.cssText="position:fixed;inset:0;z-index:9500;background:#000c;display:flex;align-items:center;justify-content:center;padding:16px";
+      o.innerHTML='<div style="background:#0d100d;border:1px solid #2a3a1a;border-radius:18px;padding:18px;width:100%;max-width:420px;max-height:80vh;overflow:auto;color:#f2f5f2"><b style="font-size:18px">👥 Takipçilerim ('+(FM[currentUid]||[]).length+")</b>"+list+'<button style="margin-top:14px;width:100%;padding:12px;border-radius:12px;border:0;background:#7ee000;font-weight:800">Kapat</button></div>';
+      o.onclick=function(e){if(e.target===o||e.target.tagName==="BUTTON")o.remove()};document.body.appendChild(o)};
+    mm.parentNode.insertBefore(fb,mm)}
+  // takip + kaydedilen mod güncelleme bildirimi
+  setTimeout(function(){
+    var seen=+LS("fs_seen",0)||0,n=0;
+    Object.keys(modData).forEach(function(k){var m=modData[k],t=new Date(m.updated_at||m.created_at).getTime();if(t>seen&&((fol.indexOf(m.owner_id)>-1)||(typeof savedSet!=="undefined"&&savedSet.has(String(m.id))&&m.updated_at)))n++});
+    if(seen&&n&&typeof showToast==="function") showToast("🔔 Takip ettiğin/kaydettiğin modlarda "+n+" yeni veya güncel mod var.");
+    SV("fs_seen",Date.now());
+  },4500);
+  // yorumlarda çalıştı/çalışmadı
+  new MutationObserver(function(){var t=document.getElementById("cmText");if(t&&!document.getElementById("xVotes"))t.insertAdjacentHTML("beforebegin",'<div id="xVotes"><button class="x-vote" data-vote="✅ Çalıştı.">✅ Çalıştı</button><button class="x-vote" data-vote="❌ Çalışmadı.">❌ Çalışmadı</button></div>')}).observe(document.getElementById("xBody")||document.body,{childList:true,subtree:true});
+  // ek rehberler
+  if(typeof LEGAL!=="undefined"){
+    LEGAL.g_cp=["Courseplay nasıl kurulur?",'<p>1. Courseplay modunu indir, zip olarak bırak (açma).</p><p>2. Mods klasörüne kopyala, oyunda kayıt seçerken Courseplay\'i aç.</p><p>3. Araca bin, Courseplay menüsünden alan ve rota seç.</p><p>Çalışmazsa karttaki <b>Bildir</b> ile haber ver.</p>'];
+    LEGAL.g_fix=["Mod çalışmıyor mu?",'<ul><li>Mod oyun sürümüne uygun mu? (FS26/FS23/FS20)</li><li>Zip dosyasının adı değişmemeli, içini açma.</li><li>Kartta "Gereksinim" yazıyorsa o modu da kur.</li><li>Dosya tam inmemiş olabilir, tekrar indir.</li><li>Olmazsa yorum yaz: ✅ Çalıştı / ❌ Çalışmadı.</li></ul>'];
+    var fl=document.querySelector(".footer-links");
+    if(fl){[["g_cp","Courseplay Rehberi"],["g_fix","Mod Çalışmıyor?"]].forEach(function(x){var a=document.createElement("a");a.href="#";a.textContent=x[1];a.onclick=function(e){e.preventDefault();document.getElementById("legalTitle").textContent=LEGAL[x[0]][0];document.getElementById("legalBody").innerHTML=LEGAL[x[0]][1];document.getElementById("legalModal").hidden=false};fl.appendChild(a)})}
+  }
+  var ud=document.getElementById("upDesc");if(ud)ud.placeholder="Açıklama. İstersen satır ekle: Gereksinim: ... / Çok oyunculu: Evet / Sürüm: 1.0 / Güncelleme notu: ...";
 })();
 </script>
 </body></html>
