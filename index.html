@@ -2414,10 +2414,10 @@ document.getElementById("myPending").addEventListener("click", () => {
   setTimeout(async () => {
     const out = [];
     if (!supabaseClient) { showToast("TEST: Supabase kütüphanesi yüklenemedi"); return; }
-    try { const a = await supabaseClient.from("visits").insert({ visitor_id: "test", referrer: "test", lang: "test" }); out.push("ziyaretçi: " + (a.error ? "HATA " + a.error.message : "OK")); } catch (e) { out.push("ziyaretçi: HATA " + e); }
+    try { const a = await supabaseClient.rpc("log_visit", { p_vid: "test", p_ref: "test", p_lang: "test" }); out.push("ziyaretçi: " + (a.error ? "HATA " + a.error.message : "OK")); } catch (e) { out.push("ziyaretçi: HATA " + e); }
     try { const b = await supabaseClient.rpc("inc_download", { mod_id: "0" }); out.push("indirme: " + (b.error ? "HATA " + b.error.message : "OK")); } catch (e) { out.push("indirme: HATA " + e); }
-    showToast("TEST v3 | " + out.join(" | "));
-    alert("TEST v3\n" + out.join("\n"));
+    showToast("TEST v4 | " + out.join(" | "));
+    alert("TEST v4\n" + out.join("\n"));
   }, 1200);
 })();
 (function () {
@@ -2430,7 +2430,7 @@ document.getElementById("myPending").addEventListener("click", () => {
     try { vid = localStorage.getItem("fs_vid") || ""; if (!vid) { vid = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : Date.now() + "-" + Math.random().toString(36).slice(2); localStorage.setItem("fs_vid", vid); } } catch (_) { vid = "anon"; }
     let ref = ""; try { ref = document.referrer ? new URL(document.referrer).hostname : ""; } catch (_) {}
     try {
-      const r = await supabaseClient.from("visits").insert({ visitor_id: vid, referrer: ref.slice(0, 200), lang: (navigator.language || "").slice(0, 16) });
+      const r = await supabaseClient.rpc("log_visit", { p_vid: vid, p_ref: ref.slice(0, 200), p_lang: (navigator.language || "").slice(0, 16) });
       if (r.error) { console.warn("Ziyaretçi kaydı başarısız:", r.error.message); return; }
       try { sessionStorage.setItem("fs_visit", "1"); } catch (_) {}
     } catch (e) { console.warn("Ziyaretçi kaydı hatası:", e); }
