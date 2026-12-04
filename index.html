@@ -1983,6 +1983,20 @@ function renderPage(scroll) {
   const start = (currentPage - 1) * PAGE_SIZE;
   const pageSet = new Set(matched.slice(start, start + PAGE_SIZE));
   cards.forEach(card => { card.hidden = !pageSet.has(card); });
+  /* Sıralama (en çok indirilen, puan, top 10) gerçekten ekrandaki sırayı da değiştirsin */
+  try {
+    const gridEl = document.getElementById('modGrid');
+    const ordered = matched.slice(start, start + PAGE_SIZE);
+    const seen = new Set(ordered);
+    cards.forEach(c => { if (!seen.has(c)) ordered.push(c); });
+    const slots = [...gridEl.children].filter(n => cards.includes(n));
+    if (slots.length === ordered.length) {
+      const marks = slots.map(n => { const m = document.createComment(''); n.before(m); return m; });
+      ordered.forEach((c, i) => marks[i].replaceWith(c));
+    }
+    const ss = document.getElementById('sortSel');
+    if (ss && ss.value !== sortMode) ss.value = sortMode;
+  } catch (_) {}
 
   if (totalPages <= 1) { pager.hidden = true; pager.innerHTML = ''; }
   else {
@@ -2032,7 +2046,7 @@ function filterMods() {
 
   if (sortMode === 'trend') matched.sort((a, b) => ((modData[b.dataset.id] || {}).downloads || 0) - ((modData[a.dataset.id] || {}).downloads || 0));
   if (sortMode === 'rated') { const av = c => { const o = RT[c.dataset.id]; return o && o.n ? o.sum / o.n : 0; }; matched.sort((a, b) => av(b) - av(a)); }
-  matched.sort((a, b) => (b.dataset.featured === '1') - (a.dataset.featured === '1'));
+  if (sortMode === 'new') matched.sort((a, b) => (b.dataset.featured === '1') - (a.dataset.featured === '1'));
   if (sortMode === 'top10') { const sc = c => { const o = RT[c.dataset.id]; const m = modData[c.dataset.id] || {}; return (o && o.n ? o.sum / o.n : 0) * 10 + Math.min(Number(m.downloads) || 0, 200) / 10; }; matched.sort((a, b) => sc(b) - sc(a)); matched = matched.slice(0, 10); }
   const shown = matched.length;
   currentPage = 1;
