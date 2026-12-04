@@ -1574,7 +1574,7 @@ body.cv-busy{padding-top:52px}
   // Çıktıları sadece topla; indirme düğmesi işlem bitince tek yerde gösterilir
   /* Büyük çıktılar (yüzlerce MB): Chrome'un blob indirmesi takılabiliyor; Service Worker ile doğrudan akıtarak indir.
      sw.js yoksa ya da tarayıcı desteklemiyorsa eski yönteme (blob bağlantısı) düşer. */
-  const BIG = 50e6; let swReg = null;
+  const BIG = 50e6; let swReg = null, swState = null;   // swState: null=bilinmiyor, true=hazir, false=yok
   function getSW() {
     if (swReg) return swReg;
     swReg = (async () => {
@@ -1583,19 +1583,21 @@ body.cv-busy{padding-top:52px}
       await navigator.serviceWorker.ready;
       if (!navigator.serviceWorker.controller) await new Promise(r => { navigator.serviceWorker.addEventListener('controllerchange', r, { once: true }); setTimeout(r, 2500); });
       return navigator.serviceWorker.controller ? true : null;
-    })().catch(() => null);
+    })().catch(() => null).then(v => { swState = v ? true : false; return v; });
     return swReg;
   }
-  async function streamSave(name, blob) {
+  async function streamSave(name, blob, onFail) {
     if (!(await getSW())) return false;
     const ctl = navigator.serviceWorker.controller; if (!ctl) return false;
     const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 8), mc = new MessageChannel();
-    const ack = new Promise(res => { mc.port1.onmessage = () => res(true); setTimeout(() => res(false), 3000); });
+    const ack = new Promise(res => { mc.port1.onmessage = () => res(true); setTimeout(() => res(false), 1500); });
     // Blob doğrudan Service Worker'a verilir: indirme sayfaya bağlı değil, sekme arka plana gitse / ekran kapansa da sürer
     ctl.postMessage({ type: 'fsdl', id, name, size: blob.size, blob }, [mc.port2]);
     if (!(await ack)) return false;
     const f = document.createElement('iframe'); f.hidden = true; f.src = new URL('__fsdl/' + id, document.baseURI).href;   // <a download> Service Worker'a uğramıyor; iframe uğruyor
-    document.body.appendChild(f); setTimeout(() => f.remove(), 120000);
+    // Servis dosyayı bulamazsa (ör. telefon Service Worker'ı kapatmışsa) iframe'de 'Bulunamadı' sayfası açılır: yedek indirmeye geç
+    f.addEventListener('load', () => { try { const t = (f.contentDocument && f.contentDocument.body && f.contentDocument.body.textContent) || ''; if (t.indexOf('Bulunamad') >= 0 && onFail) onFail(); } catch (_) {} });
+    document.body.appendChild(f); setTimeout(() => f.remove(), 600000);
     return true;
   }
   async function saveBlob(name, blob, a) {
@@ -1606,7 +1608,18 @@ body.cv-busy{padding-top:52px}
   function addDownload(name, blob, thumb, crc) { results.push({ name, blob, thumb, crc }); }
   function showDownload(name, blob, thumb, auto) {
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.rel = 'noopener';
-    a.addEventListener('click', ev => { if (a.dataset.plain || blob.size <= BIG) return; ev.preventDefault(); if (a.dataset.busy) { try { showToast('İndirme zaten başladı, Chrome > İndirilenler\'den takip et'); } catch (_) {} return; } a.dataset.busy = '1'; setTimeout(() => { delete a.dataset.busy; }, 60000); try { showToast('İndirme başlatılıyor…'); } catch (_) {} saveBlob(name, blob, a); });
+    if (blob.size > BIG) { try { getSW(); } catch (_) {} }   // Service Worker'i onceden hazirla: dokununca bekleme olmasin
+    a.addEventListener('click', ev => {
+      if (a.dataset.plain || blob.size <= BIG) return;   // normal blob indirmesi
+      // Service Worker hazir degilse BEKLEME: tarayicinin normal indirmesi dokunusla ANINDA baslasin
+      if (swState !== true || !navigator.serviceWorker.controller) { try { showToast('İndirme başlatılıyor, büyük dosyada hazırlanması biraz sürebilir…'); } catch (_) {} return; }
+      ev.preventDefault();
+      if (a.dataset.busy) { try { showToast('İndirme zaten başladı, Chrome > İndirilenler\'den takip et'); } catch (_) {} return; }
+      a.dataset.busy = '1'; setTimeout(() => { delete a.dataset.busy; }, 8000);
+      try { showToast('İndirme başlatılıyor…'); } catch (_) {}
+      let fbDone = false; const fallback = () => { if (fbDone) return; fbDone = true; delete a.dataset.busy; a.dataset.plain = '1'; a.click(); delete a.dataset.plain; };   // akitma olmazsa yedek: normal indirme
+      streamSave(name, blob, fallback).then(ok => { if (!ok) fallback(); }).catch(fallback);
+    });
     if (thumb) a.appendChild(thumb);
     a.appendChild(document.createTextNode('⬇ ' + name + ' (' + kb(blob.size) + ')')); out.appendChild(a); if (auto && $('cvAuto') && $('cvAuto').checked && blob.size <= BIG) setTimeout(() => { try { a.click(); } catch (_) {} }, 400);
   }
@@ -1621,7 +1634,7 @@ body.cv-busy{padding-top:52px}
   }
 
   async function run() {
-    busy = true; let wl = null; try { if (navigator.wakeLock) wl = await navigator.wakeLock.request('screen'); } catch (_) {} go.disabled = true; log.innerHTML = ''; out.innerHTML = ''; results = []; bar.style.display = 'block'; pctEl.style.display = 'flex'; t0 = Date.now();  topBar.classList.remove('done'); topBar.classList.add('on'); document.body.classList.add('cv-busy'); window.addEventListener('beforeunload', warnLeave); getSW(); t0 = Date.now(); setBar(0);
+    busy = true; try { getSW(); } catch (_) {} let wl = null; try { if (navigator.wakeLock) wl = await navigator.wakeLock.request('screen'); } catch (_) {} go.disabled = true; log.innerHTML = ''; out.innerHTML = ''; results = []; bar.style.display = 'block'; pctEl.style.display = 'flex'; t0 = Date.now();  topBar.classList.remove('done'); topBar.classList.add('on'); document.body.classList.add('cv-busy'); window.addEventListener('beforeunload', warnLeave); getSW(); t0 = Date.now(); setBar(0);
     try {
       for (let fi = 0; fi < files.length; fi++) {
         const f = files[fi]; sb = fi / files.length; ss = 1 / files.length;
@@ -2022,15 +2035,21 @@ pager.addEventListener('click', e => {
   renderPage(true);
 });
 
+function foldTr(t) {
+  return String(t || '').toLocaleLowerCase('tr')
+    .replace(/ı/g, 'i').replace(/ş/g, 's').replace(/ğ/g, 'g')
+    .replace(/ü/g, 'u').replace(/ö/g, 'o').replace(/ç/g, 'c');
+}
 function filterMods() {
   const q = search.value.trim().toLocaleLowerCase('tr');
+  const qTokens = foldTr(q).split(/\s+/).filter(Boolean);
   matched = [];
 
   cards.forEach(card => {
-    const name = (card.dataset.name || '').toLocaleLowerCase('tr');
-
-    const matchesText = name.includes(q);
     const info = catInfo(card.dataset.category);
+    // Arama: mod adı + ana kategori + alt kategori + marka (Türkçe karakterden bağımsız, çok kelimeli)
+    const hay = foldTr([card.dataset.name, info.main, info.sub, card.dataset.category, card.dataset.brand].filter(Boolean).join(' '));
+    const matchesText = qTokens.every(t => hay.includes(t));
     const matchesCat =
       category === 'Tümü' ||
       (info.main === category && (subCategory === 'Tümü' || info.sub === subCategory));
@@ -2500,6 +2519,23 @@ modGrid.addEventListener("click", (e) => {
   const fileUrl = a.getAttribute("href") || "";
   const modCard = a.closest(".mod-card, article");
   const modName = modCard ? (modCard.querySelector("h3")?.textContent || "FS MOD") : "FS MOD";
+
+  // Puan vermeden indirme yok (modu yükleyen kişi kendi modunu puansız indirebilir)
+  const dlMod = modData[modId] || {};
+  const isOwnMod = currentUid && dlMod.owner_id === currentUid;
+  if (!isOwnMod) {
+    if (!currentUid) { showToast("İndirmek için önce giriş yapıp modu puanlamalısın."); return; }
+    const myStars = (RT[modId] && RT[modId].mine) || 0;
+    if (!myStars) {
+      showToast("⭐ İndirmeden önce modu puanla (1-5 yıldız).");
+      const starsEl = modCard && modCard.querySelector(".stars[data-r]");
+      if (starsEl) {
+        starsEl.scrollIntoView({ behavior: "smooth", block: "center" });
+        starsEl.animate([{ transform: "scale(1)" }, { transform: "scale(1.15)" }, { transform: "scale(1)" }], { duration: 500, iterations: 3 });
+      }
+      return;
+    }
+  }
 
   if (supabaseClient) {
     const countDl = () => supabaseClient.rpc("inc_download", { mod_id: modId }).then(r => {
@@ -4120,6 +4156,12 @@ body.is-admin #actBtn{display:block}
 
 #galleryModal{z-index:9500}
 #galleryModal .gallery-strip img{cursor:zoom-out}
+#galleryModal{padding:0;align-items:center;background:#000e}
+#galleryModal .gallery-box{max-width:100%;width:100%;margin:0}
+#galleryModal .gallery-strip{gap:6px}
+#galleryModal .gallery-strip img{max-height:82vh;border-radius:0;width:100%}
+#galleryModal #closeGallery{position:fixed;top:calc(env(safe-area-inset-top,0px) + 10px);right:12px;float:none;margin:0;z-index:9600;width:46px;height:46px;border-radius:50%;background:#000a;border:1px solid #ffffff55;font-size:24px;line-height:1;display:flex;align-items:center;justify-content:center}
+#galleryModal .gallery-hint{position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 14px);margin:0}
 .mod-card.open .mod-image[data-gallery]{cursor:zoom-in}
 #actTabs{display:flex;gap:8px;padding:10px 16px 0}
 #actTabs button{flex:1;background:#171d19;color:#aab5ac;border:1px solid #344037;border-radius:9px;padding:10px;font-weight:800;font-family:inherit;cursor:pointer}
