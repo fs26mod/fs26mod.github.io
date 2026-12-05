@@ -297,8 +297,9 @@ nav a{display:flex;align-items:center;gap:10px}
 body.has-slider .search-wrap{margin-top:16px!important}
 
 /* ===== Sayfalama ===== */
+nav.pager{display:flex;position:static;inset:auto;top:auto;left:auto;right:auto;flex:none;flex-direction:row;justify-content:center;align-items:center;gap:8px;flex-wrap:wrap;margin:26px 0 8px;padding:0;background:none;border:0;width:auto;z-index:auto}
 .pager{display:flex;justify-content:center;align-items:center;gap:8px;flex-wrap:wrap;margin:26px 0 8px}
-.pager[hidden]{display:none}
+.pager[hidden],nav.pager[hidden]{display:none}
 .pager button{min-width:42px;height:42px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:#141414;color:#e7eee7;font-weight:800;cursor:pointer}
 .pager button:hover:not(:disabled){border-color:var(--olive)}
 .pager button.on{background:var(--olive);border-color:var(--olive);color:#fff}
