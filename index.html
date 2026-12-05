@@ -2511,10 +2511,49 @@ document.getElementById("myStats").addEventListener("click", async () => {
   bindClose();
 });
 document.getElementById("myMods").addEventListener("click", () => { profileMenu.hidden = true; pickGame("Tümü"); ownerFilter = currentUid; ownerName = "Modlarım"; filterMods(); goTo("#mods"); });
+/* ===== TikTok / Instagram gibi uygulama içi tarayıcılar indirmeyi engeller: Chrome'a yönlendir ===== */
+const FS_INAPP = /musical_ly|BytedanceWebview|TikTok|trill|Instagram|FBAN|FBAV|FB_IAB|Snapchat|Line\/|Twitter/i.test(navigator.userAgent || "");
+function fsChromeUrl() {
+  const u = new URL(location.href); u.hash = "";
+  return "intent://" + u.host + u.pathname + u.search + "#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=" + encodeURIComponent(u.href) + ";end";
+}
+function fsOpenChrome() {
+  if (/android/i.test(navigator.userAgent)) { location.href = fsChromeUrl(); }
+  else { fsCopyLink(); }
+}
+function fsCopyLink() {
+  const u = new URL(location.href); u.hash = "";
+  const done = () => { try { showToast("Link kopyalandı. Chrome'u açıp adres çubuğuna yapıştır."); } catch (_) {} };
+  try { navigator.clipboard.writeText(u.href).then(done, done); } catch (_) { done(); }
+}
+function fsShowInAppBox() {
+  if (document.getElementById("fsInApp")) return;
+  const d = document.createElement("div"); d.id = "fsInApp";
+  d.style.cssText = "position:fixed;inset:0;z-index:99999;background:#000c;display:flex;align-items:center;justify-content:center;padding:20px";
+  d.innerHTML = '<div style="background:#0d100d;border:1px solid #38463a;border-radius:16px;padding:22px;max-width:380px;width:100%;color:#fff;text-align:center;font-family:inherit">'
+    + '<div style="font-size:40px">🌐</div>'
+    + '<h3 style="margin:8px 0 10px;font-size:20px">İndirmek için Chrome\'da aç</h3>'
+    + '<p style="margin:0 0 16px;font-size:14px;line-height:1.5;color:#c7d0c8">TikTok\'un içindeki tarayıcı dosya indirmeyi ve girişi engelliyor. Siteyi Chrome\'da açınca indirme çalışır.</p>'
+    + '<button id="fsInAppGo" style="width:100%;padding:14px;border-radius:12px;border:0;background:#7ee000;color:#111;font-weight:800;font-size:16px;margin-bottom:10px">Chrome\'da aç</button>'
+    + '<button id="fsInAppCopy" style="width:100%;padding:12px;border-radius:12px;border:1px solid #38463a;background:none;color:#fff;font-weight:700;font-size:14px;margin-bottom:10px">Linki kopyala</button>'
+    + '<button id="fsInAppX" style="background:none;border:0;color:#849087;font-size:13px;padding:6px">Kapat</button></div>';
+  document.body.appendChild(d);
+  d.querySelector("#fsInAppGo").onclick = fsOpenChrome;
+  d.querySelector("#fsInAppCopy").onclick = fsCopyLink;
+  d.querySelector("#fsInAppX").onclick = () => d.remove();
+}
+if (FS_INAPP) {
+  const bar = document.createElement("div");
+  bar.style.cssText = "position:sticky;top:0;z-index:9999;background:#7ee000;color:#111;font-weight:800;font-size:14px;padding:10px 14px;display:flex;align-items:center;justify-content:space-between;gap:10px";
+  bar.innerHTML = '<span>⚠ İndirme için Chrome\'da aç</span><button style="background:#111;color:#fff;border:0;border-radius:8px;padding:8px 12px;font-weight:800">Aç</button>';
+  bar.querySelector("button").onclick = fsOpenChrome;
+  document.body.insertBefore(bar, document.body.firstChild);
+}
 modGrid.addEventListener("click", (e) => {
   const a = e.target.closest("[data-dl]");
   if (!a) return;
   e.preventDefault();
+  if (FS_INAPP) { fsShowInAppBox(); return; }
 
   const modId = String(a.dataset.dl || "");
   const fileUrl = a.getAttribute("href") || "";
