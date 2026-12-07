@@ -2573,22 +2573,7 @@ modGrid.addEventListener("click", (e) => {
   const modCard = a.closest(".mod-card, article");
   const modName = modCard ? (modCard.querySelector("h3")?.textContent || "FS MOD") : "FS MOD";
 
-  // Puan vermeden indirme yok (modu yükleyen kişi kendi modunu puansız indirebilir)
   const dlMod = modData[modId] || {};
-  const isOwnMod = currentUid && dlMod.owner_id === currentUid;
-  if (!isOwnMod) {
-    if (!currentUid) { showToast("İndirmek için önce giriş yap, sonra modu puanla."); loginBtnEl.click(); return; }
-    const myStars = (RT[modId] && RT[modId].mine) || 0;
-    if (!myStars) {
-      showToast("⭐ İndirmeden önce modu puanla (1-5 yıldız).");
-      const starsEl = modCard && modCard.querySelector(".stars[data-r]");
-      if (starsEl) {
-        starsEl.scrollIntoView({ behavior: "smooth", block: "center" });
-        starsEl.animate([{ transform: "scale(1)" }, { transform: "scale(1.15)" }, { transform: "scale(1)" }], { duration: 500, iterations: 3 });
-      }
-      return;
-    }
-  }
 
   if (supabaseClient) {
     const countDl = () => supabaseClient.rpc("inc_download", { mod_id: modId }).then(r => {
