@@ -1,10 +1,18 @@
 <!doctype html>
 <html lang="tr">
 <head>
-<!-- Monetag In-Page Push (zone 12378601), ziyaretçiyi rahatsız etmemek için sayfa açıldıktan 5 sn sonra yüklenir. Kendi telefonunda kapatmak için: siteyi ?noads=1 ile bir kez aç; geri açmak için ?noads=0 -->
-<script>(function(){try{var q=new URLSearchParams(location.search).get("noads");if(q==="1")localStorage.setItem("fsmod_noads","1");if(q==="0")localStorage.removeItem("fsmod_noads");if(localStorage.getItem("fsmod_noads")==="1")return;}catch(e){}setTimeout(function(){(function(s){s.dataset.zone='12378601',s.src='https://nap5k.com/tag.min.js'})([document.documentElement,document.body].filter(Boolean).pop().appendChild(document.createElement('script')))},5000)})();</script>
-<!-- Monetag zone 321671 (tek sefer yuklenir; ?noads=1 ile kapanir) -->
-<script>(function(){try{if(localStorage.getItem("fsmod_noads")==="1")return;}catch(e){}setTimeout(function(){var s=document.createElement("script");s.src="https://quge5.com/88/tag.min.js";s.async=true;s.setAttribute("data-zone","321671");s.setAttribute("data-cfasync","false");(document.body||document.documentElement).appendChild(s)},3000)})();</script>
+<!-- Monetag reklamlari: sirayla yuklenir. Kendi telefonunda kapatmak icin siteyi ?noads=1 ile bir kez ac, geri acmak icin ?noads=0 -->
+<script>(function(){
+window.FS_DL_AD_URL="https://uplcm.com/4/12440923";   /* Direct Link: indirirken 10 dakikada bir yeni sekmede acilir */
+try{var q=new URLSearchParams(location.search).get("noads");if(q==="1")localStorage.setItem("fsmod_noads","1");if(q==="0")localStorage.removeItem("fsmod_noads");if(localStorage.getItem("fsmod_noads")==="1")return;}catch(e){}
+function add(src,zone,delay,extra){setTimeout(function(){var s=document.createElement("script");s.src=src;s.async=true;if(zone)s.dataset.zone=zone;if(extra)for(var k in extra)s.setAttribute(k,extra[k]);(document.body||document.documentElement).appendChild(s)},delay)}
+add("https://quge5.com/88/tag.min.js","321671",3000,{"data-cfasync":"false"});
+add("https://5gvci.com/act/files/tag.min.js?z=12440919",null,4000,{"data-cfasync":"false"});
+add("https://nap5k.com/tag.min.js","12440920",5000);
+add("https://al5sm.com/tag.min.js","12440917",6000);
+add("https://n6wxm.com/vignette.min.js","12440921",8000);
+})();</script>
+
 <meta charset="utf-8">
 <link rel="preconnect" href="https://tvnqnhmidlcixzmzorgf.supabase.co" crossorigin>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
@@ -2569,7 +2577,7 @@ modGrid.addEventListener("click", (e) => {
   const dlMod = modData[modId] || {};
   const isOwnMod = currentUid && dlMod.owner_id === currentUid;
   if (!isOwnMod) {
-    if (!currentUid) { showToast("İndirmek için önce giriş yapıp modu puanlamalısın."); return; }
+    if (!currentUid) { showToast("İndirmek için önce giriş yap, sonra modu puanla."); loginBtnEl.click(); return; }
     const myStars = (RT[modId] && RT[modId].mine) || 0;
     if (!myStars) {
       showToast("⭐ İndirmeden önce modu puanla (1-5 yıldız).");
@@ -2598,7 +2606,18 @@ modGrid.addEventListener("click", (e) => {
   }
 
   try { window.fsLog && window.fsLog("download", modName); } catch (_) {}
-  window.open(fileUrl, "_blank", "noopener");
+  const adUrl = window.FS_DL_AD_URL || "";
+  let adDue = false;
+  try { adDue = !!adUrl && !!dlMod.file_path && localStorage.getItem("fsmod_noads") !== "1" && Date.now() - (+localStorage.getItem("fs_dl_ad") || 0) > 600000; } catch (_) {}
+  if (adDue) {   // reklam yeni sekmede acilir, dosya bu sekmede inmeye baslar (10 dakikada bir)
+    try { localStorage.setItem("fs_dl_ad", String(Date.now())); } catch (_) {}
+    window.open(adUrl, "_blank");
+    location.href = fileUrl;
+    return;
+  }
+  const dw = window.open(fileUrl, "_blank");
+  if (dw) { try { dw.opener = null; } catch (_) {} }
+  else if (dlMod.file_path) { location.href = fileUrl; }   // pop-up engellendiyse dosyayi bu sekmede indir
 });
 function modStyle(cat) {
   const main = catInfo(cat).main;
@@ -4366,6 +4385,7 @@ body.is-admin #actBtn{display:block}
      Her <template> içine reklam ağının (Monetag / Adsterra / AdSense) verdiği banner kodunu yapıştır.
      İçi boş bırakılan alan sitede görünmez. Aynı kodu iki yere koyma, her alan için ayrı reklam birimi (zone) aç.
      Kendi telefonunda reklamları kapatmak için siteyi ?noads=1 ile bir kez aç, geri açmak için ?noads=0 -->
+<style>.toast{z-index:100001!important}.auth-modal{z-index:9500!important}</style>
 <template id="adTop"></template>
 <template id="adBottom"></template>
 <template id="adSticky"></template>
