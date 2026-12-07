@@ -1,8 +1,10 @@
 <!doctype html>
 <html lang="tr">
 <head>
-<!-- Monetag In-Page Push (zone 12378601), ziyaretçiyi rahatsız etmemek için sayfa açıldıktan 20 sn sonra yüklenir. Kendi telefonunda kapatmak için: siteyi ?noads=1 ile bir kez aç; geri açmak için ?noads=0 -->
-<script>(function(){try{var q=new URLSearchParams(location.search).get("noads");if(q==="1")localStorage.setItem("fsmod_noads","1");if(q==="0")localStorage.removeItem("fsmod_noads");if(localStorage.getItem("fsmod_noads")==="1")return;}catch(e){}setTimeout(function(){(function(s){s.dataset.zone='12378601',s.src='https://nap5k.com/tag.min.js'})([document.documentElement,document.body].filter(Boolean).pop().appendChild(document.createElement('script')))},20000)})();</script>
+<!-- Monetag In-Page Push (zone 12378601), ziyaretçiyi rahatsız etmemek için sayfa açıldıktan 5 sn sonra yüklenir. Kendi telefonunda kapatmak için: siteyi ?noads=1 ile bir kez aç; geri açmak için ?noads=0 -->
+<script>(function(){try{var q=new URLSearchParams(location.search).get("noads");if(q==="1")localStorage.setItem("fsmod_noads","1");if(q==="0")localStorage.removeItem("fsmod_noads");if(localStorage.getItem("fsmod_noads")==="1")return;}catch(e){}setTimeout(function(){(function(s){s.dataset.zone='12378601',s.src='https://nap5k.com/tag.min.js'})([document.documentElement,document.body].filter(Boolean).pop().appendChild(document.createElement('script')))},5000)})();</script>
+<!-- Monetag zone 321671 (tek sefer yuklenir; ?noads=1 ile kapanir) -->
+<script>(function(){try{if(localStorage.getItem("fsmod_noads")==="1")return;}catch(e){}setTimeout(function(){var s=document.createElement("script");s.src="https://quge5.com/88/tag.min.js";s.async=true;s.setAttribute("data-zone","321671");s.setAttribute("data-cfasync","false");(document.body||document.documentElement).appendChild(s)},3000)})();</script>
 <meta charset="utf-8">
 <link rel="preconnect" href="https://tvnqnhmidlcixzmzorgf.supabase.co" crossorigin>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
@@ -553,9 +555,11 @@ nav.pager{display:flex;position:static;inset:auto;top:auto;left:auto;right:auto;
     <button class="game-filter" data-game="FS20"><i class="gbadge sm g20">20</i> FS20</button>
   </div>
   <div class="active-cat" id="activeCat" hidden></div>
+  <div class="fs-ad-slot" data-ad="adTop" hidden><p class="k-lab">REKLAM</p><div class="fs-ad-box"></div></div>
   <div class="mod-grid" id="modGrid"></div>
   <p class="empty" id="empty" hidden>Aramana uygun mod bulunamadı.</p>
   <nav class="pager" id="pager" aria-label="Sayfalar" hidden></nav>
+  <div class="fs-ad-slot" data-ad="adBottom" hidden><p class="k-lab">REKLAM</p><div class="fs-ad-box"></div></div>
 </section>
 
 <div hidden aria-hidden="true">
@@ -569,6 +573,7 @@ nav.pager{display:flex;position:static;inset:auto;top:auto;left:auto;right:auto;
 <section class="notice" id="contact"><div class="notice-icon">💬</div><div><h2>İletişim ve sorun bildirme</h2><p>Bir hata mı buldun, modla ilgili sorun mu yaşıyorsun ya da bize ulaşmak mı istiyorsun? Instagram'dan mesaj gönder.</p><a class="primary" href="https://www.instagram.com/fssikayet.iletisim" target="_blank" rel="noopener">Instagram'dan ulaş <b>↗</b></a></div></section>
 </main>
 <footer><a class="brand footer-brand" href="#"><span>🚜</span><span><b>FS26 <i>MOD</i></b><small>Topluluk için, oyuncularla.</small></span></a><p>Bu, topluluk amaçlı bağımsız bir mod sitesidir; GIANTS Software ile bağlantılı değildir.</p><span class="footer-links"><a href="#" data-legal="privacy">Gizlilik</a><a href="#" data-legal="terms">Şartlar</a><a href="#" data-legal="about">Hakkında</a><a href="#" data-legal="guide">Kurulum Rehberi</a><a href="#" id="reqLink">Mod İste</a><a href="#" id="pwaLink" hidden>Ana ekrana ekle</a></span><small>© 2026 FS26 MOD · Tüm hakları saklıdır. Bu site <b>@fssikayet.iletisim</b> tarafından kurulmuş ve yönetilmektedir.</small> · <a class="footer-ig" href="https://www.instagram.com/fssikayet.iletisim" target="_blank" rel="noopener">Instagram: @fssikayet.iletisim</a></footer>
+<div class="fs-ad-sticky" data-ad="adSticky" hidden><button type="button" class="fs-ad-x" aria-label="Reklamı kapat">×</button><div class="fs-ad-box"></div></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <!-- AdSense: hesap onayı sonrası Google'ın verdiği resmi script ve reklam birimi kodunu ekle.
      Yayıncı kimliği ve reklam slotu bu dosyada henüz tanımlı değildir. -->
@@ -4041,10 +4046,10 @@ body.k-lock{overflow:hidden}
       var r=new RegExp(k[0]+"\\s*[:：]\\s*([^\\n]{1,80})","i").exec(d); if(r) ch.push('<span class="x-chip">'+k[1]+" "+k[0]+": "+esc2(r[1].trim())+"</span>");
     });
     var meta=card.querySelector(".mod-meta"); if(meta) meta.insertAdjacentHTML("afterend",'<div class="x-chips">'+ch.join("")+"</div>");
-    var by=card.querySelector(".by");
+    var by=card.querySelector(".by")||card.querySelector(".mod-meta");
     if(by&&m.owner_id){
       var cnt=Object.keys(modData).filter(function(k){return modData[k].owner_id===m.owner_id}).length;
-      by.insertAdjacentHTML("afterend",'<button class="x-fol" data-fol="'+esc2(m.owner_id)+'">➕ Takip et</button><small class="x-chip" data-fc="'+esc2(m.owner_id)+'">👥 0 takipçi</small>'+(cnt>1?'<small class="x-chip">'+cnt+" mod</small>":""));paint();
+      by.insertAdjacentHTML(by.classList.contains("by")?"afterend":"beforeend",'<button class="x-fol" data-fol="'+esc2(m.owner_id)+'">➕ Takip et</button><small class="x-chip" data-fc="'+esc2(m.owner_id)+'">👥 0 takipçi</small>'+(cnt>1?'<small class="x-chip">'+cnt+" mod</small>":""));paint();
     }
     var sim=Object.keys(modData).map(function(k){return modData[k]}).filter(function(x){return x.id!==m.id&&x.game===m.game&&x.category===m.category&&(!x.status||x.status==="approved")}).slice(0,3);
     var ac=card.querySelector(".card-actions");
@@ -4060,7 +4065,7 @@ body.k-lock{overflow:hidden}
       if(id===currentUid){f.remove();return}
       var on=fol.indexOf(id)>-1;
       (on?supabaseClient.from("follows").delete().eq("follower_id",currentUid).eq("followed_id",id):supabaseClient.from("follows").insert({follower_id:currentUid,followed_id:id})).then(function(r){
-        if(r.error){if(typeof showToast==="function")showToast("Takip edilemedi: "+r.error.message+" (follows tablosu kurulu mu?)");return}
+        if(r.error){var em=String(r.error.message||"")+" "+String(r.error.code||"");var miss=/does not exist|schema cache|42P01|PGRST205/i.test(em),rls=/row-level security|permission denied|42501/i.test(em);if(typeof showToast==="function")showToast(miss?"Takip sistemi kurulu değil (follows tablosu yok). supabase_follows.sql çalıştırılmalı.":rls?"Takip için izin yok (RLS politikası eksik). supabase_follows.sql çalıştırılmalı.":"Takip edilemedi: "+em);return}
         loadFol();
       });
     }
@@ -4354,6 +4359,54 @@ body.is-admin #actBtn{display:block}
   document.getElementById("actFilter").onchange=render;
   document.getElementById("actSearch").oninput=render;
   document.getElementById("actReload").onclick=load;
+})();
+</script>
+
+<!-- ===== REKLAM ALANLARI =====
+     Her <template> içine reklam ağının (Monetag / Adsterra / AdSense) verdiği banner kodunu yapıştır.
+     İçi boş bırakılan alan sitede görünmez. Aynı kodu iki yere koyma, her alan için ayrı reklam birimi (zone) aç.
+     Kendi telefonunda reklamları kapatmak için siteyi ?noads=1 ile bir kez aç, geri açmak için ?noads=0 -->
+<template id="adTop"></template>
+<template id="adBottom"></template>
+<template id="adSticky"></template>
+<style>
+.fs-ad-slot{max-width:100%;margin:16px auto;text-align:center}
+.fs-ad-slot .k-lab{font-size:11px;letter-spacing:1px;opacity:.55;margin:0 0 6px}
+.fs-ad-box{display:flex;align-items:center;justify-content:center;max-width:100%;overflow:hidden}
+.fs-ad-sticky{position:fixed;left:0;right:0;bottom:0;z-index:900;background:#0d100dee;border-top:1px solid #2a3a1a;padding:6px 6px calc(6px + env(safe-area-inset-bottom,0px));display:flex;align-items:center;justify-content:center}
+.fs-ad-sticky[hidden],.fs-ad-slot[hidden]{display:none}
+.fs-ad-x{position:absolute;right:6px;top:-26px;width:28px;height:26px;border-radius:8px 8px 0 0;border:1px solid #2a3a1a;border-bottom:0;background:#0d100d;color:#fff;font-size:18px;line-height:1}
+body.k-lock .fs-ad-sticky{display:none!important}
+</style>
+<script>
+(function () {
+  var noads = false;
+  try { noads = localStorage.getItem("fsmod_noads") === "1"; } catch (_) {}
+  if (noads) return;
+  function mount(el) {
+    var tpl = document.getElementById(el.dataset.ad);
+    if (!tpl || !tpl.innerHTML.replace(/<!--[\s\S]*?-->/g, "").trim()) return;   // reklam kodu yoksa alan gizli kalır
+    var box = el.querySelector(".fs-ad-box");
+    box.appendChild(tpl.content.cloneNode(true));
+    box.querySelectorAll("script").forEach(function (old) {
+      var n = document.createElement("script");
+      for (var i = 0; i < old.attributes.length; i++) n.setAttribute(old.attributes[i].name, old.attributes[i].value);
+      n.text = old.text; old.replaceWith(n);
+    });
+    el.hidden = false;
+  }
+  function start() {
+    document.querySelectorAll(".fs-ad-slot,.fs-ad-sticky").forEach(function (el) {
+      if (el.classList.contains("fs-ad-sticky")) {
+        var closed = false; try { closed = sessionStorage.getItem("fs_ad_x") === "1"; } catch (_) {}
+        if (closed) return;
+        el.querySelector(".fs-ad-x").addEventListener("click", function () { el.hidden = true; try { sessionStorage.setItem("fs_ad_x", "1"); } catch (_) {} });
+      }
+      mount(el);
+    });
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", function () { setTimeout(start, 800); });
+  else setTimeout(start, 800);
 })();
 </script>
 </body></html>
