@@ -3867,6 +3867,9 @@ body.k-lock{overflow:hidden}
     <div class="ed-file" id="edFileName"></div>
     <input id="edZip" type="file" accept=".zip">
     <div class="ed-file">Yeni .zip seçersen eski dosyanın yerine geçer. İndirme sayısı ve yorumlar kalır.</div>
+    <label>Büyük mod linki (50 MB üstü)</label>
+    <input id="edLink" type="url" placeholder="https://www.mediafire.com/file/...">
+    <div class="ed-file">Link yazarsan indirme bu linke gider. Link yazdıysan yukarıdaki .zip sadece ad/açıklama okumak için kullanılır, yüklenmez.</div>
     <div id="edMsg"></div>
     <div class="ed-row"><button type="button" id="edCancel">Vazgeç</button><button type="button" id="edSave">Kaydet</button></div>
   </div>
@@ -3967,6 +3970,13 @@ body.k-lock{overflow:hidden}
         category: $("edCat").value, game: $("edGame").value
       };
       var zip = $("edZip").files[0], oldZipPath = null, newZipPath = null;
+      var edL = ($("edLink") && $("edLink").value.trim()) || "";
+      if (edL) {
+        if (!/^https:\/\/\S+$/i.test(edL)) { msg.textContent = "Geçerli bir https:// linki yapıştır."; btn.disabled = false; return; }
+        upd.file_url = edL; upd.file_path = ""; oldZipPath = cur.file_path || null; zip = null;
+      } else if (zip && zip.size > 50 * 1048576) {
+        msg.textContent = "Bu zip 50 MB'tan büyük, siteye yüklenemez. Modu Drive/Mediafire/Mega'ya yükleyip linkini yukarıdaki 'Büyük mod linki' kutusuna yapıştır."; btn.disabled = false; return;
+      }
       if (zip) {
         newZipPath = currentUid + "/" + stamp + "/" + zip.name;
         msg.textContent = "Dosya yükleniyor...";
@@ -4045,8 +4055,8 @@ body.k-lock{overflow:hidden}
     if((Number(m.downloads)||0)>=50||(o.n>=3&&o.sum/o.n>=4.5)) add("⭐ Kullanıcı favorisi");
     var d=String(m.description||""),ch=[];
     if(!m.status||m.status==="approved") ch.push('<span class="x-chip ok">✅ Onaylı dosya</span>');
-    if(m.file_path) ch.push('<span class="x-chip x-size">📦 …</span>'); else ch.push('<span class="x-chip">🔗 Harici link</span>');
-    [["Gereksinim","🧩"],["Çok oyunculu","👥"],["Sürüm","🏷"],["Güncelleme notu","📝"]].forEach(function(k){
+    if(m.file_path) ch.push('<span class="x-chip x-size">📦 …</span>'); else ch.push('<span class="x-chip" title="Dosya bu sitede değil, Drive/Mediafire/Mega gibi bir yerde duruyor">🔗 Harici link</span>');
+    [["Gereksinim","🧩"],["Çok oyunculu","👥"],["Sürüm","🏷"]].concat(m.file_path?[]:[["Boyut","📦"]]).concat([["Güncelleme notu","📝"]]).forEach(function(k){
       var r=new RegExp(k[0]+"\\s*[:：]\\s*([^\\n]{1,80})","i").exec(d); if(r) ch.push('<span class="x-chip">'+k[1]+" "+k[0]+": "+esc2(r[1].trim())+"</span>");
     });
     var meta=card.querySelector(".mod-meta"); if(meta) meta.insertAdjacentHTML("afterend",'<div class="x-chips">'+ch.join("")+"</div>");
@@ -4442,6 +4452,7 @@ body.k-lock .fs-ad-sticky{display:none!important}
       return viaProxy("https://drive.google.com/uc?export=download&id="+m[1]).then(function(h){var x=h.length<2e5&&h.match(/\(([\d.,]+\s?[KMG]B?)\)/i);return x?nice(x[1]):""}); }
     return Promise.resolve("");
   }
+  window.__fsx={sizeOf:sizeOf,viaProxy:viaProxy,nice:nice};
   function enhance(card){
     if(card.__mi) return; card.__mi=1;
     var id=card.dataset.id, d=card.querySelector(".desc"), info=card.querySelector(".mod-info"); if(!d||!info) return;
@@ -4458,7 +4469,7 @@ body.k-lock .fs-ad-sticky{display:none!important}
     function add(t,c){var s=document.createElement("span");s.className="mi-chip "+(c||"");s.textContent=t;chips.appendChild(s);return s}
     if(mp==="y") add("👥 Multiplayer: Çalışır","mp-y"); else if(mp==="n") add("👥 Multiplayer: Çalışmaz","mp-n"); else add("👥 Multiplayer: Belirtilmemiş");
     if(ver) add("🏷 v"+ver.replace(/^v/i,""));
-    d.insertAdjacentElement("afterend",chips);
+    if(size) add("📦 "+nice(size));
 
   }
   function openFromHash(){
@@ -4472,6 +4483,87 @@ body.k-lock .fs-ad-sticky{display:none!important}
     if(!opened&&openFromHash()) opened=true;
   }).observe(grid,{childList:true});
   grid.querySelectorAll(".mod-card").forEach(enhance);
+})();
+</script>
+<script>
+/* Link yapıştırınca: dosya adı, boyut ve sürümü linkten okuyup forma yazar */
+(function(){
+  var L=document.getElementById("upLink"), T=document.getElementById("upTitle"), D=document.getElementById("upDesc"); if(!L||!T||!D) return;
+  var tm=null,last="",st=document.createElement("p"); st.className="up-note"; st.style.display="none"; L.insertAdjacentElement("afterend",st);
+  function say(t){st.textContent=t;st.style.display=t?"":"none"}
+  function fire(el){el.dispatchEvent(new Event("input",{bubbles:true}))}
+  function nameOf(u){var X=window.__fsx; if(!X) return Promise.resolve("");
+    var m,get=function(h,re){var x=h.match(re);return x?x[1].replace(/&amp;/g,"&").trim():""};
+    if(/mediafire\.com/i.test(u)) return X.viaProxy(u).then(function(h){return get(h,/property="og:title"\s+content="([^"]+)"/i)||get(h,/<div class="filename"[^>]*>([^<]+)</i)});
+    if(/drive\.google\.com/i.test(u)&&(m=u.match(/\/d\/([\w-]+)/)||u.match(/[?&]id=([\w-]+)/))) return X.viaProxy("https://drive.google.com/file/d/"+m[1]+"/view").then(function(h){return get(h,/<title>([^<]+?)(?:\s-\sGoogle Drive)?<\/title>/i)});
+    return Promise.resolve("");}
+  function run(){
+    var u=L.value.trim(); if(!/^https?:\/\//i.test(u)||u===last||!window.__fsx) return; last=u; say("🔎 Linkten bilgiler okunuyor…");
+    Promise.all([nameOf(u).catch(function(){return ""}),window.__fsx.sizeOf(u).catch(function(){return ""})]).then(function(r){
+      var name=(r[0]||"").replace(/\.(zip|rar|7z)$/i,""), size=r[1]||"", got=[];
+      if(name&&!T.value.trim()){T.value=name.replace(/_/g," ").trim(); fire(T); got.push("ad");}
+      var add=[], d=D.value;
+      var vm=(name||u).match(/\bv?(\d+\.\d+\.\d+(?:\.\d+)?)\b/i);
+      if(size&&!/^\s*(Boyut|Size)\s*:/im.test(d)){add.push("Boyut: "+size);got.push("boyut");}
+      if(vm&&!/^\s*(Sürüm|Surum|Version)\s*:/im.test(d)){add.push("Sürüm: "+vm[1]);got.push("sürüm");}
+      if(add.length){D.value=(d.trim()?d.replace(/\s+$/,"")+"\n":"")+add.join("\n"); fire(D);}
+      say(got.length?"✅ Linkten okundu: "+got.join(", ")+". Kontrol edip düzeltebilirsin.":"Linkten bilgi okunamadı. Boyutu açıklamaya elle yazabilirsin (Boyut: 120 MB).");
+    });}
+  L.addEventListener("input",function(){clearTimeout(tm);tm=setTimeout(run,800)});
+  L.addEventListener("change",run);
+})();
+</script>
+<script>
+/* Zip'i seç (yüklenmez): modDesc.xml'den çok oyunculu, sürüm, ad ve dosya boyutunu okur */
+(function(){
+  var L=document.getElementById("upLink"),T=document.getElementById("upTitle"),D=document.getElementById("upDesc"),M=document.getElementById("upMode"); if(!L||!T||!D) return;
+  var w=document.createElement("div"); w.style.margin="8px 0";
+  w.innerHTML='<label class="up-label" for="fsInfoZip">📂 Mod zip\'ini seç (sadece bilgi okunur, yüklenmez)</label><input id="fsInfoZip" type="file" accept=".zip,application/zip"><p class="up-note" id="fsInfoMsg" style="display:none"></p>';
+  L.insertAdjacentElement("afterend",w);
+  var inp=w.querySelector("input"),msg=w.querySelector("#fsInfoMsg");
+  function sync(){w.style.display=getComputedStyle(L).display==="none"?"none":""}
+  if(M) M.addEventListener("change",function(){setTimeout(sync,50)}); setTimeout(sync,300);
+  function say(t){msg.textContent=t;msg.style.display=t?"":"none"}
+  function fire(el){el.dispatchEvent(new Event("input",{bubbles:true}))}
+  function setLine(key,val){var re=new RegExp("^\\s*"+key+"\\s*:.*$","im"),v=D.value;
+    D.value=re.test(v)?v.replace(re,key+": "+val):(v.trim()?v.replace(/\s+$/,"")+"\n":"")+key+": "+val; fire(D);}
+  function fmt(b){return b>=1073741824?(b/1073741824).toFixed(2)+" GB":b>=1048576?(b/1048576).toFixed(1)+" MB":Math.max(1,Math.round(b/1024))+" KB"}
+  function rd(f,a,b){return f.slice(a,b).arrayBuffer()}
+  async function modDesc(f){
+    var n=Math.min(f.size,66000),tail=new DataView(await rd(f,f.size-n,f.size)),i;
+    for(i=n-22;i>=0;i--) if(tail.getUint32(i,true)===0x06054b50) break;
+    if(i<0) throw 0;
+    var cdSize=tail.getUint32(i+12,true),cdOff=tail.getUint32(i+16,true);
+    var cd=new DataView(await rd(f,cdOff,cdOff+cdSize)),u8=new Uint8Array(cd.buffer),p=0;
+    while(p+46<=cd.byteLength&&cd.getUint32(p,true)===0x02014b50){
+      var comp=cd.getUint16(p+10,true),cs=cd.getUint32(p+20,true),nl=cd.getUint16(p+28,true),el=cd.getUint16(p+30,true),cl=cd.getUint16(p+32,true),lo=cd.getUint32(p+42,true);
+      var name=new TextDecoder().decode(u8.subarray(p+46,p+46+nl));
+      if(/(^|\/)moddesc\.xml$/i.test(name)){
+        var lh=new DataView(await rd(f,lo,lo+30)),st=lo+30+lh.getUint16(26,true)+lh.getUint16(28,true);
+        var raw=await rd(f,st,st+cs);
+        if(comp===0) return new TextDecoder().decode(raw);
+        var ds=new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream("deflate-raw")));
+        return await ds.text();}
+      p+=46+nl+el+cl;}
+    throw 0;}
+  function wait(ms){return new Promise(function(r){setTimeout(r,ms)})}
+  inp.addEventListener("change",async function(){
+    var f=inp.files[0]; if(!f) return; say("🔎 Zip okunuyor…");
+    var old=w.nextElementSibling; if(old&&old.classList.contains("up-note")) old.style.display="none";
+    /* sitenin kendi okuyucusu (ad, açıklama, kategori, oyun sürümü) aynı zipten çalışsın */
+    try{var uf=document.getElementById("upFile"),dt=new DataTransfer();dt.items.add(f);uf.files=dt.files;uf.dispatchEvent(new Event("change"));
+      var cn=document.getElementById("catAuto"),dn=document.getElementById("descAuto");
+      for(var k=0;k<130;k++){await wait(300); if(!/belirleniyor/.test(cn.textContent)&&!/çevriliyor/.test(dn.textContent)) break;}
+    }catch(e){}
+    setLine("Boyut",fmt(f.size)); var got=["ad","açıklama","kategori","oyun sürümü","boyut"];
+    try{
+      var x=new DOMParser().parseFromString(await modDesc(f),"text/xml");
+      var ver=(x.querySelector("version")||{}).textContent, mp=x.querySelector("multiplayer");
+      if(ver) setLine("Sürüm",ver.trim());
+      if(mp) setLine("Çok oyunculu",/^true$/i.test(mp.getAttribute("supported")||"")?"Evet":"Hayır");
+      say("✅ modDesc.xml'den okundu: "+got.join(", ")+(ver?", sürüm":"")+(mp?", çok oyunculu":"")+". Kontrol edip düzeltebilirsin.");
+    }catch(e){say("Boyut yazıldı ama modDesc.xml okunamadı. Çok oyunculu bilgisini elle yazabilirsin.");}
+  });
 })();
 </script>
 </body></html>
