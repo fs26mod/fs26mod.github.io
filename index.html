@@ -4151,7 +4151,7 @@ body.k-lock{overflow:hidden}
     var b=document.createElement("button");
     b.type="button";b.className="share-btn";b.textContent="🔗 Paylaş";b.setAttribute("aria-label",title+" modunu paylaş");
     b.onclick=function(){
-      var url=location.origin+location.pathname+"?ara="+encodeURIComponent(title);
+      var url=location.origin+location.pathname+"?ara="+encodeURIComponent(title)+"#mod-"+card.dataset.id;
       var data={title:title+" | FS26 MOD",text:title+" modunu FS26 MOD sitesinde indir",url:url};
       if(navigator.share){navigator.share(data).catch(function(){})}
       else if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(url).then(function(){toast("Bağlantı kopyalandı")},function(){toast(url)})}
@@ -4458,21 +4458,8 @@ body.k-lock .fs-ad-sticky{display:none!important}
     function add(t,c){var s=document.createElement("span");s.className="mi-chip "+(c||"");s.textContent=t;chips.appendChild(s);return s}
     if(mp==="y") add("👥 Multiplayer: Çalışır","mp-y"); else if(mp==="n") add("👥 Multiplayer: Çalışmaz","mp-n"); else add("👥 Multiplayer: Belirtilmemiş");
     if(ver) add("🏷 v"+ver.replace(/^v/i,""));
-    var sz=size?add("📦 "+size):null;
     d.insertAdjacentElement("afterend",chips);
-    var a=card.querySelector("a.download");
-    if(!sz&&a){ var ld=function(){ if(card.__ls) return; card.__ls=1; var ck="fsmod_sz_"+id, cv=null; try{cv=localStorage.getItem(ck)}catch(e){}
-        if(cv) add("📦 "+cv); else sizeOf(a.href).then(function(t){ if(t){add("📦 "+t); try{localStorage.setItem(ck,t)}catch(e){}} }).catch(function(){}); };
-      if(card.classList.contains("open")) ld();
-      new MutationObserver(function(){ if(card.classList.contains("open")) ld(); }).observe(card,{attributes:true,attributeFilter:["class"]}); }
-    var ca=card.querySelector(".card-actions");
-    if(ca){var b=document.createElement("button");b.type="button";b.className="sh-btn";b.textContent="🔗 Paylaş";
-      b.addEventListener("click",function(e){e.stopPropagation();
-        var url=location.origin+location.pathname+"#mod-"+id, title=(card.querySelector("h3")||{}).textContent||"FS Mod";
-        if(navigator.share){navigator.share({title:title,url:url}).catch(function(){})}
-        else if(navigator.clipboard){navigator.clipboard.writeText(url).then(function(){alert("Link kopyalandı")})}
-        else prompt("Linki kopyala:",url);});
-      ca.appendChild(b);}
+
   }
   function openFromHash(){
     var m=/^#mod-(.+)$/.exec(location.hash); if(!m) return;
