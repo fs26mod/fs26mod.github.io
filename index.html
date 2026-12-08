@@ -4414,4 +4414,77 @@ body.k-lock .fs-ad-sticky{display:none!important}
   else setTimeout(start, 800);
 })();
 </script>
+<style>
+.mod-card:not(.open) .mi-chips,.mod-card:not(.open) .sh-btn{display:none!important}
+.mi-chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.mi-chip{background:#1d261f;border:1px solid #344037;color:#dfe8df;font-size:12px;font-weight:700;padding:5px 9px;border-radius:999px}
+.mi-chip.mp-y{border-color:#7ee000;color:#b8f56a}.mi-chip.mp-n{border-color:#c0504d;color:#ff9c99}
+.sh-btn{background:#1d261f;border:1px solid #344037;color:#e7eee7;border-radius:8px;padding:8px 10px;font-weight:700;cursor:pointer}
+</style>
+<script>
+/* Mod bilgisi (çok oyunculu / sürüm / boyut) + paylaşım linki. Açıklamanın sonuna şunları yazman yeterli:
+   MP: evet  (veya hayır)  |  Sürüm: 1.0.0.2  |  Boyut: 12 MB  -- yazılmazsa sürüm/MP açıklamadan, boyut dosyadan tahmin edilir */
+(function(){
+  var grid=document.getElementById("modGrid"); if(!grid) return;
+  var TAG=/^\s*(MP|Multiplayer|Çok ?oyunculu|Sürüm|Surum|Version|Boyut|Size)\s*:\s*(.+?)\s*$/gim;
+  function fmt(b){return b>=1048576?(b/1048576).toFixed(b>=1.05e8?0:1)+" MB":Math.max(1,Math.round(b/1024))+" KB"}
+  function nice(x){x=String(x).trim().replace(/\s+/g,"").replace(/^([\d.,]+)([KMG])B?$/i,"$1 $2B").replace(/(\d)(KB|MB|GB)$/i,"$1 $2"); return x.toUpperCase().replace("KB","KB")}
+  function viaProxy(u){return fetch("https://api.allorigins.win/raw?url="+encodeURIComponent(u)).then(function(r){return r.text()})}
+  function sizeOf(u){
+    var m;
+    if(/supabase/i.test(u)) return fetch(u,{method:"HEAD"}).then(function(r){var n=+r.headers.get("content-length");return n?fmt(n):""});
+    if(/mega\.(nz|io)/i.test(u)){ m=u.match(/\/file\/([\w-]+)/)||u.match(/#!([\w-]+)!/);
+      if(!m) return Promise.resolve("");
+      return fetch("https://g.api.mega.co.nz/cs",{method:"POST",body:JSON.stringify([{a:"g",p:m[1]}])}).then(function(r){return r.json()}).then(function(j){return j&&j[0]&&j[0].s?fmt(j[0].s):""}); }
+    if(/mediafire\.com/i.test(u)) return viaProxy(u).then(function(h){var x=h.match(/File size:\s*<span>\s*([^<]+?)\s*<\/span>/i)||h.match(/\(([\d.,]+\s?[KMG]B)\)/i);return x?nice(x[1]):""});
+    if(/drive\.google\.com|docs\.google\.com/i.test(u)){ m=u.match(/\/d\/([\w-]+)/)||u.match(/[?&]id=([\w-]+)/);
+      if(!m) return Promise.resolve("");
+      return viaProxy("https://drive.google.com/uc?export=download&id="+m[1]).then(function(h){var x=h.length<2e5&&h.match(/\(([\d.,]+\s?[KMG]B?)\)/i);return x?nice(x[1]):""}); }
+    return Promise.resolve("");
+  }
+  function enhance(card){
+    if(card.__mi) return; card.__mi=1;
+    var id=card.dataset.id, d=card.querySelector(".desc"), info=card.querySelector(".mod-info"); if(!d||!info) return;
+    var txt=d.textContent, mp="", ver="", size="", m;
+    TAG.lastIndex=0;
+    while((m=TAG.exec(txt))){var k=m[1].toLowerCase(),v=m[2];
+      if(/^(mp|multi|çok)/.test(k)) mp=/^(evet|var|yes|e|✓)/i.test(v)?"y":/^(hay|yok|no|h)/i.test(v)?"n":"";
+      else if(/^(sür|sur|ver)/.test(k)) ver=v; else size=v;}
+    if(m=null,TAG.lastIndex=0,/(\n|^)\s*(MP|Multiplayer|Çok ?oyunculu|Sürüm|Surum|Version|Boyut|Size)\s*:/i.test(txt)) d.textContent=txt.replace(TAG,"").trim();
+    var clean=d.textContent;
+    if(!mp&&/multiplayer|çok oyunculu/i.test(clean)) mp=/(desteklemez|çalışmaz|not (supported|work))/i.test(clean)?"n":"y";
+    if(!ver){var t=(card.querySelector("h3")||{}).textContent+" "+clean, vm=t.match(/\bv?(\d+\.\d+\.\d+(?:\.\d+)?)\b/i); if(vm) ver=vm[1];}
+    var chips=document.createElement("div"); chips.className="mi-chips";
+    function add(t,c){var s=document.createElement("span");s.className="mi-chip "+(c||"");s.textContent=t;chips.appendChild(s);return s}
+    if(mp==="y") add("👥 Multiplayer: Çalışır","mp-y"); else if(mp==="n") add("👥 Multiplayer: Çalışmaz","mp-n"); else add("👥 Multiplayer: Belirtilmemiş");
+    if(ver) add("🏷 v"+ver.replace(/^v/i,""));
+    var sz=size?add("📦 "+size):null;
+    d.insertAdjacentElement("afterend",chips);
+    var a=card.querySelector("a.download");
+    if(!sz&&a){ var ld=function(){ if(card.__ls) return; card.__ls=1; var ck="fsmod_sz_"+id, cv=null; try{cv=localStorage.getItem(ck)}catch(e){}
+        if(cv) add("📦 "+cv); else sizeOf(a.href).then(function(t){ if(t){add("📦 "+t); try{localStorage.setItem(ck,t)}catch(e){}} }).catch(function(){}); };
+      if(card.classList.contains("open")) ld();
+      new MutationObserver(function(){ if(card.classList.contains("open")) ld(); }).observe(card,{attributes:true,attributeFilter:["class"]}); }
+    var ca=card.querySelector(".card-actions");
+    if(ca){var b=document.createElement("button");b.type="button";b.className="sh-btn";b.textContent="🔗 Paylaş";
+      b.addEventListener("click",function(e){e.stopPropagation();
+        var url=location.origin+location.pathname+"#mod-"+id, title=(card.querySelector("h3")||{}).textContent||"FS Mod";
+        if(navigator.share){navigator.share({title:title,url:url}).catch(function(){})}
+        else if(navigator.clipboard){navigator.clipboard.writeText(url).then(function(){alert("Link kopyalandı")})}
+        else prompt("Linki kopyala:",url);});
+      ca.appendChild(b);}
+  }
+  function openFromHash(){
+    var m=/^#mod-(.+)$/.exec(location.hash); if(!m) return;
+    var c=grid.querySelector('.mod-card[data-id="'+m[1].replace(/"/g,"")+'"]');
+    if(c&&!c.classList.contains("open")){c.click(); return true;}
+  }
+  var opened=false;
+  new MutationObserver(function(){
+    grid.querySelectorAll(".mod-card").forEach(enhance);
+    if(!opened&&openFromHash()) opened=true;
+  }).observe(grid,{childList:true});
+  grid.querySelectorAll(".mod-card").forEach(enhance);
+})();
+</script>
 </body></html>
