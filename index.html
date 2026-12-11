@@ -2520,36 +2520,46 @@ document.getElementById("myStats").addEventListener("click", async () => {
     bindClose();
     return;
   }
-    let hourly = (data && data.hourly) || null;
-  if (!hourly) { try { const hr = await Promise.race([supabaseClient.rpc("visit_stats_hourly"), new Promise((_, rej) => setTimeout(() => rej(new Error("t")), 8000))]); if (!hr.error && Array.isArray(hr.data)) hourly = hr.data; } catch (_) {} }
+  let hourly = null;
+  try { const hr = await Promise.race([supabaseClient.rpc("visit_stats_hourly"), new Promise((_, rej) => setTimeout(() => rej(new Error("t")), 8000))]); if (!hr.error && Array.isArray(hr.data) && hr.data.length && hr.data[0].d !== undefined) hourly = hr.data; } catch (_) {}
   const n = (v) => Number(v || 0).toLocaleString("tr");
   const tile = (t, v, u) => '<div style="background:#141a14;border-radius:12px;padding:12px"><div style="font-size:12px;opacity:.7">' + t + '</div><div style="font-size:24px;font-weight:800;color:#a8d400">' + n(v) + '</div><div style="font-size:12px;opacity:.7">' + n(u) + ' tekil</div></div>';
   const daily = data.daily || [], max = Math.max(1, ...daily.map(d => Number(d.c)));
   const rows = daily.slice().reverse().map(d => '<div style="display:flex;align-items:center;gap:8px;font-size:13px;margin:4px 0"><span style="width:62px;opacity:.7">' + esc(String(d.d).slice(5).split("-").reverse().join(".")) + '</span><span style="flex:1;background:#141a14;border-radius:6px;overflow:hidden"><i style="display:block;height:10px;background:#7ee000;width:' + Math.round(100 * Number(d.c) / max) + '%"></i></span><b style="width:70px;text-align:right">' + n(d.c) + ' / ' + n(d.u) + '</b></div>').join("");
   const refs = (data.refs || []).map(r => '<div style="display:flex;justify-content:space-between;font-size:13px;margin:3px 0"><span>' + esc(r.ref) + '</span><b>' + n(r.c) + '</b></div>').join("") || '<span style="font-size:13px;opacity:.6">Henüz yok</span>';
-  let hourHtml, hrChart = null;
+  let hourHtml, hrRender = null;
+  const hrSt = { day: 0, hour: -1 };
   if (hourly) {
-    const H = {}; hourly.forEach(r => { H[Number(r.h)] = r; });
-    const KEYS = { today: "Bugün", d7: "7 gün", d30: "30 gün" };
-    hrChart = (key) => {
-      const vals = []; for (let h = 0; h < 24; h++) vals.push(Number((H[h] || {})[key] || 0));
-      const mx = Math.max(1, ...vals), tot = vals.reduce((x, y) => x + y, 0);
-      const pk = tot ? vals.indexOf(Math.max(...vals)) : -1;
+    const byDay = {}, days = [];
+    hourly.forEach(r => { const d = String(r.d).slice(0, 10); if (!byDay[d]) { byDay[d] = new Array(24).fill(0); days.push(d); } byDay[d][Number(r.h)] = Number(r.c || 0); });
+    days.sort().reverse();
+    const dayLbl = (d, i) => i === 0 ? "Bugün" : i === 1 ? "Dün" : new Date(d + "T12:00:00").toLocaleDateString("tr-TR", { weekday: "short" });
+    hrRender = () => {
+      const d = days[hrSt.day], vals = byDay[d];
+      const mx = Math.max(1, ...vals), tot = vals.reduce((x, y) => x + y, 0), pk = tot ? vals.indexOf(Math.max(...vals)) : -1;
+      const two = (h) => String(h).padStart(2, "0");
+      const tabs = days.map((dd, i) => {
+        const on = i === hrSt.day, t = byDay[dd].reduce((x, y) => x + y, 0);
+        return '<button type="button" data-day="' + i + '" style="flex:none;min-width:64px;padding:7px 8px;border-radius:10px;border:1px solid #2a3a1a;font-size:12px;line-height:1.25;background:' + (on ? '#7ee000' : '#141a14') + ';color:' + (on ? '#10200a' : '#f2f5f2') + '"><b style="display:block;font-size:13px">' + dayLbl(dd, i) + '</b>' + dd.slice(5).split("-").reverse().join(".") + '<br><b>' + n(t) + '</b></button>';
+      }).join("");
       let bars = "", lbl = "";
       for (let h = 0; h < 24; h++) {
-        const v = vals[h], ht = v ? Math.max(4, Math.round(100 * v / mx)) : 0;
-        bars += '<div title="' + String(h).padStart(2, "0") + ':00 → ' + n(v) + '" style="display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%"><span style="font-size:9px;margin-bottom:2px;line-height:1">' + (v && h === pk ? n(v) : "") + '</span><i style="display:block;width:100%;height:' + ht + '%;background:' + (h === pk ? '#a5f52a' : '#7ee000') + ';border-radius:3px 3px 0 0;opacity:' + (h === pk ? 1 : .7) + '"></i></div>';
-        lbl += '<span style="font-size:9px;opacity:.6;text-align:center">' + (h % 3 === 0 ? String(h).padStart(2, "0") : "") + '</span>';
+        const v = vals[h], ht = v ? Math.max(4, Math.round(100 * v / mx)) : 0, sel = h === hrSt.hour, hi = sel || (hrSt.hour < 0 && h === pk);
+        bars += '<button type="button" data-hh="' + h + '" aria-label="' + two(h) + ':00 ' + v + ' ziyaret" style="all:unset;box-sizing:border-box;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;cursor:pointer;-webkit-tap-highlight-color:transparent;' + (sel ? 'background:#1d2a12;border-radius:4px;' : '') + '"><span style="font-size:9px;margin-bottom:2px;line-height:1;color:#fff">' + (sel || (hrSt.hour < 0 && h === pk && v) ? n(v) : "") + '</span><i style="display:block;width:100%;height:' + ht + '%;background:' + (hi ? '#a5f52a' : '#7ee000') + ';border-radius:3px 3px 0 0;opacity:' + (hi ? 1 : .65) + '"></i></button>';
+        lbl += '<span style="font-size:9px;opacity:.6;text-align:center">' + (h % 3 === 0 ? two(h) : "") + '</span>';
       }
-      return '<p style="font-size:12px;opacity:.7;margin:0 0 8px">Toplam: <b>' + n(tot) + '</b>' + (pk >= 0 ? ' · En yoğun saat: <b style="color:#a8d400">' + String(pk).padStart(2, "0") + ':00</b> (' + n(vals[pk]) + ')' : ' · Henüz veri yok') + '</p>'
-        + '<div style="display:grid;grid-template-columns:repeat(24,1fr);gap:2px;height:150px;align-items:end;border-bottom:1px solid #2a3a1a;padding-top:6px">' + bars + '</div>'
-        + '<div style="display:grid;grid-template-columns:repeat(24,1fr);gap:2px;margin-top:3px">' + lbl + '</div>';
+      const info = hrSt.hour >= 0
+        ? '<b style="color:#a8d400">' + two(hrSt.hour) + ':00 – ' + two(hrSt.hour) + ':59</b> → <b>' + n(vals[hrSt.hour]) + '</b> ziyaret'
+        : 'Toplam: <b>' + n(tot) + '</b>' + (pk >= 0 ? ' · En yoğun saat: <b style="color:#a8d400">' + two(pk) + ':00</b> (' + n(vals[pk]) + ')' : ' · Henüz veri yok');
+      return '<div style="display:flex;gap:6px;overflow-x:auto;padding-bottom:8px;margin-bottom:6px">' + tabs + '</div>'
+        + '<p style="font-size:13px;margin:0 0 8px;min-height:18px">' + info + '</p>'
+        + '<div style="display:grid;grid-template-columns:repeat(24,1fr);gap:2px;height:160px;align-items:end;border-bottom:1px solid #2a3a1a">' + bars + '</div>'
+        + '<div style="display:grid;grid-template-columns:repeat(24,1fr);gap:2px;margin-top:3px">' + lbl + '</div>'
+        + '<p style="font-size:11px;opacity:.5;margin:8px 0 0">Bir saate dokun, o saatin ziyaretini gör. Gün seçmek için üstteki günlere dokun.</p>';
     };
-    const todayTR = new Date().toLocaleDateString("tr-TR", { timeZone: "Europe/Istanbul", day: "numeric", month: "long" });
-    hourHtml = '<h4 style="margin:16px 0 4px;font-size:14px">Saatlere göre ziyaret (TR saati)</h4>'
-      + '<p style="font-size:12px;opacity:.6;margin:0 0 8px">Bugün (' + todayTR + ') her gece 00:00\'da sıfırlanır, ertesi gün 00:00\'a kadar toplar.</p>'
-      + '<div style="display:flex;gap:6px;margin-bottom:10px">' + Object.keys(KEYS).map((k, i) => '<button data-hr="' + k + '" style="flex:1;padding:8px 0;border-radius:10px;border:1px solid #2a3a1a;font-weight:800;font-size:13px;background:' + (i ? '#141a14' : '#7ee000') + ';color:' + (i ? '#f2f5f2' : '#10200a') + '">' + KEYS[k] + '</button>').join("") + '</div>'
-      + '<div id="hrChart">' + hrChart("today") + '</div>';
+    hourHtml = '<h4 style="margin:16px 0 4px;font-size:14px">Saatlere göre ziyaret (son 7 gün, TR saati)</h4>'
+      + '<p style="font-size:12px;opacity:.6;margin:0 0 8px">Her gün 00:00\'da yeni güne geçer, ertesi gün 00:00\'a kadar toplar.</p>'
+      + '<div id="hrChart">' + hrRender() + '</div>';
   } else {
     hourHtml = '<h4 style="margin:16px 0 4px;font-size:14px">Saatlere göre ziyaret</h4><p style="font-size:13px;opacity:.7;margin:0">Saatlik veri alınamadı. saatlik_istatistik.sql dosyasını Supabase SQL Editor\'de bir kez çalıştır.</p>';
   }
@@ -2559,10 +2569,18 @@ document.getElementById("myStats").addEventListener("click", async () => {
     + '<h4 style="margin:16px 0 6px;font-size:14px">Son 14 gün (ziyaret / tekil)</h4>' + (rows || '<span style="font-size:13px;opacity:.6">Henüz veri yok</span>')
     + hourHtml + '<h4 style="margin:16px 0 6px;font-size:14px">Nereden geldiler (30 gün)</h4>' + refs + '<div style="position:sticky;bottom:-18px;background:#0d100d;margin:14px -18px -18px;padding:12px 18px"><button data-stclose style="width:100%;padding:13px;border-radius:12px;border:0;background:#7ee000;font-weight:800;font-size:15px">Kapat</button></div>');
   bindClose();
-  if (hrChart) box.querySelectorAll("[data-hr]").forEach(btn => { btn.onclick = () => {
-    box.querySelectorAll("[data-hr]").forEach(o => { const on = o === btn; o.style.background = on ? "#7ee000" : "#141a14"; o.style.color = on ? "#10200a" : "#f2f5f2"; });
-    box.querySelector("#hrChart").innerHTML = hrChart(btn.dataset.hr);
-  }; });
+  if (hrRender) {
+    const hc = box.querySelector("#hrChart");
+    hc.onclick = (e) => {
+      const dBtn = e.target.closest("[data-day]"), hBtn = e.target.closest("[data-hh]");
+      if (dBtn) { hrSt.day = Number(dBtn.dataset.day); hrSt.hour = -1; }
+      else if (hBtn) { const h = Number(hBtn.dataset.hh); hrSt.hour = hrSt.hour === h ? -1 : h; }
+      else return;
+      const sc = hc.firstElementChild ? hc.firstElementChild.scrollLeft : 0;
+      hc.innerHTML = hrRender();
+      if (hc.firstElementChild) hc.firstElementChild.scrollLeft = sc;
+    };
+  }
 });
 document.getElementById("myMods").addEventListener("click", () => { profileMenu.hidden = true; pickGame("Tümü"); ownerFilter = currentUid; ownerName = "Modlarım"; filterMods(); goTo("#mods"); });
 /* ===== TikTok / Instagram gibi uygulama içi tarayıcılar indirmeyi engeller: Chrome'a yönlendir ===== */
@@ -4898,15 +4916,15 @@ body .mod-grid .mod-card.open .mod-image[data-gallery]>img{position:static;displ
     var old = card.querySelector(".req-wrap"); if (old) old.remove();
     var m = (typeof modData !== "undefined") && modData[card.dataset.id]; if (!m) return;
     var html = "", reqs = parseReq(m.description);
-    if (reqs.length) {
-      html += '<div class="req-box"><h4>🧩 Gerekli mod</h4><p>Bu mod aşağıdaki mod olmadan çalışmaz. İkisini de indirip mods klasörüne koy.</p><div class="req-list">';
-      reqs.forEach(function (r) {
-        var f = findMod(r.name, m.game, m.id, r.alts);
-        if (f) html += item(f);
-        else if (r.url) html += '<a class="req-item" href="' + esc(r.url) + '" target="_blank" rel="noopener"><span class="req-ph">🧩</span><span class="req-t">' + esc(r.name) + '<small>Sitede ayrı sayfası yok, bağlantıdan indir</small></span><span class="req-go">İndir ↗</span></a>';
-        else html += '<div class="req-item miss"><span class="req-ph">🧩</span><span class="req-t">' + esc(r.name) + '<small>Sitede bulunamadı</small></span></div>';
-      });
-      html += "</div></div>";
+    /* sadece sitede bulunan (veya linki olan) gerekli modlar gösterilir; hiçbiri yoksa kutu hiç çıkmaz */
+    var reqHtml = "";
+    reqs.forEach(function (r) {
+      var f = findMod(r.name, m.game, m.id, r.alts);
+      if (f) reqHtml += item(f);
+      else if (r.url) reqHtml += '<a class="req-item" href="' + esc(r.url) + '" target="_blank" rel="noopener"><span class="req-ph">🧩</span><span class="req-t">' + esc(r.name) + '<small>Sitede ayrı sayfası yok, bağlantıdan indir</small></span><span class="req-go">İndir ↗</span></a>';
+    });
+    if (reqHtml) {
+      html += '<div class="req-box"><h4>🧩 Gerekli mod</h4><p>Bu mod aşağıdaki mod olmadan çalışmaz. İkisini de indirip mods klasörüne koy.</p><div class="req-list">' + reqHtml + "</div></div>";
     }
     var rev = allMods().filter(function (x) {
       if (String(x.id) === String(m.id) || !cardOf(x.id)) return false;
