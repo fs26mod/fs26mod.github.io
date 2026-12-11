@@ -475,6 +475,7 @@ nav.pager{display:flex;position:static;inset:auto;top:auto;left:auto;right:auto;
       <input id="upTitle" type="text" placeholder="Mod adı" required>
       <textarea id="upDesc" rows="3" placeholder="Açıklama"></textarea>
       <p id="descAuto" class="up-note" style="display:none"></p>
+      <div id="upReqBox" style="display:none">
       <div class="up-label">Gerekli mod (isteğe bağlı)</div>
       <input id="upReqFile" type="file" accept=".zip">
       <p id="reqAuto" class="up-note">Bu modun çalışması için başka bir mod gerekiyorsa zip dosyasını seç. Ad, açıklama ve kategori modDesc.xml'den otomatik doldurulur ve gerekli mod sitede ayrı bir mod olarak yayınlanır. Gerekli mod sitede zaten varsa dosya seçme, sadece adını yaz.</p>
@@ -482,6 +483,7 @@ nav.pager{display:flex;position:static;inset:auto;top:auto;left:auto;right:auto;
       <textarea id="upReqDesc" rows="3" placeholder="Gerekli modun açıklaması"></textarea>
       <label class="up-label" for="upReqImage">Gerekli mod fotoğrafları (dosya seçtiysen en az 1, en fazla 10)</label>
       <input id="upReqImage" type="file" accept="image/*" multiple>
+      </div>
       <select id="upGame" style="display:none"><option value="" selected>Oyun sürümünü seç...</option><option>FS26</option><option>FS23</option><option>FS20</option></select>
       <p id="gameAuto" class="up-note"></p>
       <select id="upPlatform" style="display:none"><option>Android</option></select>
@@ -2999,12 +3001,30 @@ async function translateToTr(text, from) {
   }
   return out.join("\n").replace(/\n{3,}/g, "\n\n").trim();
 }
+const REQ_NOTE_DEFAULT = document.getElementById("reqAuto").textContent;
+/* Gerekli mod bölümü: sadece modDesc.xml'de <dependencies> varsa görünür */
+function setUpReqBox(show, reqText) {
+  const box = document.getElementById("upReqBox");
+  box.style.display = show ? "" : "none";
+  if (show) {
+    const names = (reqText || "").replace(/^Gereksinim:\s*/i, "");
+    document.getElementById("reqAuto").textContent = (names ? "modDesc.xml'de gerekli mod bulundu: " + names + ". " : "") + REQ_NOTE_DEFAULT;
+  } else {
+    document.getElementById("upReqFile").value = "";
+    document.getElementById("upReqName").value = "";
+    document.getElementById("upReqDesc").value = "";
+    document.getElementById("upReqImage").value = "";
+    document.getElementById("reqAuto").textContent = REQ_NOTE_DEFAULT;
+    reqInfo.game = ""; reqInfo.category = ""; reqInfo.brand = null;
+  }
+}
 document.getElementById("upFile").addEventListener("change", async (e) => {
   const f = e.target.files[0];
   const note = document.getElementById("catAuto");
-  if (!f) { note.textContent = ""; return; }
+  if (!f) { note.textContent = ""; setUpReqBox(false); return; }
   note.textContent = "Kategori belirleniyor...";
   const sub = await detectCategory(f);
+  setUpReqBox(!!detectedReq, detectedReq);
   document.getElementById("upCategory").value = sub || "Diğer Modlar";
   /* modDesc'ten gelen ad ve açıklamayı, kullanıcı kendisi yazmadıysa doldur */
   const tEl = document.getElementById("upTitle"), dEl = document.getElementById("upDesc");
@@ -3062,7 +3082,7 @@ upModeEl.addEventListener("change", () => {
   upLinkEl.required = link;
   document.getElementById("upGame").style.display = link ? "" : "none";
   document.getElementById("upCategory").style.display = link ? "" : "none";
-  if (link) { upBlocked = false; detectedBrand = null; document.getElementById("gameAuto").textContent = ""; }
+  if (link) { upBlocked = false; detectedBrand = null; document.getElementById("gameAuto").textContent = ""; setUpReqBox(false); }
   else if (upFileEl.files[0]) upFileEl.dispatchEvent(new Event("change"));
 });
 openUpload.addEventListener("click", () => { profileMenu.hidden = true; if (!PN[currentUid]) { openUsername(true); return; } upMsg.textContent = ""; uploadModal.hidden = false; });
@@ -3980,6 +4000,7 @@ body.k-lock{overflow:hidden}
     <label>Büyük mod linki (50 MB üstü)</label>
     <input id="edLink" type="url" placeholder="https://www.mediafire.com/file/...">
     <div class="ed-file">Link yazarsan indirme bu linke gider. Link yazdıysan yukarıdaki .zip sadece ad/açıklama okumak için kullanılır, yüklenmez.</div>
+    <div id="edReqBox" style="display:none">
     <label>Gerekli mod (isteğe bağlı)</label>
     <input id="edReqZip" type="file" accept=".zip">
     <div class="ed-file" id="edReqNote">Bu mod başka bir moda ihtiyaç duyuyorsa zip'ini seç: ad, açıklama ve kategori modDesc.xml'den doldurulur ve gerekli mod sitede ayrı mod olarak yayınlanır. Sitede zaten varsa dosya seçme, sadece adını yaz.</div>
@@ -3987,6 +4008,7 @@ body.k-lock{overflow:hidden}
     <textarea id="edReqDesc" rows="3" placeholder="Gerekli modun açıklaması"></textarea>
     <label>Gerekli mod fotoğrafları (dosya seçtiysen en az 1, en fazla 10)</label>
     <input id="edReqImg" type="file" accept="image/*" multiple>
+    </div>
     <div id="edMsg"></div>
     <div class="ed-row"><button type="button" id="edCancel">Vazgeç</button><button type="button" id="edSave">Kaydet</button></div>
   </div>
@@ -4048,6 +4070,7 @@ body.k-lock{overflow:hidden}
     $("edZip").value = ""; $("edAddImg").value = ""; $("edMsg").textContent = "";
     $("edReqZip").value = ""; $("edReqName").value = ""; $("edReqDesc").value = ""; $("edReqImg").value = ""; edReq = { game: "", category: "", brand: null };
     $("edTitle").dataset.manual = "0"; $("edDesc").dataset.manual = "0";
+    $("edReqBox").style.display = /^[ \t]*(?:Gereksinim|Gerekli mod(?:lar)?|Requires?|Requirements?)[ \t]*[:：]/im.test(m.description || "") ? "" : "none";
     $("edSave").disabled = false;
     renderPhotos();
     modal.classList.add("open"); modal.scrollTop = 0;
@@ -4070,6 +4093,8 @@ body.k-lock{overflow:hidden}
     msg.textContent = "modDesc.xml okunuyor...";
     try {
       await detectCategory(f);   /* detectedTitle / detectedDesc / detectedDescLang değişkenlerini doldurur */
+      if (detectedReq) { $("edReqBox").style.display = ""; $("edReqNote").textContent = "modDesc.xml'de gerekli mod bulundu: " + detectedReq.replace(/^Gereksinim:\s*/i, "") + ". Bu mod başka bir moda ihtiyaç duyuyorsa zip'ini seç, sitede zaten varsa dosya seçme, sadece adını yaz."; }
+      else if (!/^[ \t]*(?:Gereksinim|Gerekli mod(?:lar)?|Requires?|Requirements?)[ \t]*[:：]/im.test((cur && cur.description) || "")) { $("edReqBox").style.display = "none"; $("edReqZip").value = ""; $("edReqName").value = ""; $("edReqDesc").value = ""; $("edReqImg").value = ""; }
       var tEl = $("edTitle"), dEl = $("edDesc"), did = [];
       if (detectedTitle && tEl.dataset.manual !== "1") { tEl.value = detectedTitle; did.push("ad"); }
       if (detectedDesc && dEl.dataset.manual !== "1") {
