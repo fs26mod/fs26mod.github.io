@@ -2880,7 +2880,10 @@ function matchCat(s) {
   for (const [re, sub] of CAT_RULES) if (re.test(s)) return sub;
   return null;
 }
-let detectedGame = null, detectedGuess = null, detectedBrand = null, detectedTitle = "", detectedDesc = "", detectedDescLang = "", upBlocked = false;
+let detectedGame = null, detectedGuess = null, detectedBrand = null, detectedTitle = "", detectedDesc = "", detectedDescLang = "", detectedReq = "", upBlocked = false;
+/* modDesc.xml <dependencies> -> "Gereksinim: Ad" satırı (FS25_UnloadAndDeliver -> Unload And Deliver) */
+function depName(n) { return String(n).replace(/\.zip$/i, "").replace(/^FS\d\d[_\-\s]*/i, "").replace(/[_\-]+/g, " ").replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/\s+/g, " ").trim(); }
+function withReq(t) { t = t || ""; return (detectedReq && !/(^|\n)\s*(Gereksinim|Gerekli mod|Requires?)\s*[:：]/i.test(t)) ? (t.trim() ? t.replace(/\s+$/, "") + "\n" : "") + detectedReq : t; }
 /* modDesc.xml içindeki <title>/<description> bloğundan metin al: önce tr, sonra en, sonra ilk dil */
 let descTextLang = "";
 function descText(doc, tag) {
@@ -2908,7 +2911,7 @@ function guessFromDesc(raw) {
   return "FS25";
 }
 async function detectCategory(file) {
-  detectedGame = null; detectedGuess = null; detectedBrand = null; detectedTitle = ""; detectedDesc = ""; detectedDescLang = "";
+  detectedGame = null; detectedGuess = null; detectedBrand = null; detectedTitle = ""; detectedDesc = ""; detectedDescLang = ""; detectedReq = "";
   if (window.JSZip && file.size < 400 * 1024 * 1024) {
     try {
       const zip = await JSZip.loadAsync(file);
@@ -2922,6 +2925,8 @@ async function detectCategory(file) {
         detectedTitle = descText(doc, "title").slice(0, 120);
         detectedDesc = descText(doc, "description").replace(/\r/g, "").replace(/\n{3,}/g, "\n\n").trim().slice(0, 2000);
         detectedDescLang = descTextLang;
+        const deps = [...doc.querySelectorAll("dependencies dependency")].map(d => depName(d.textContent || "")).filter(Boolean);
+        if (deps.length) detectedReq = "Gereksinim: " + deps.join(", ");
         if (doc.querySelector("maps map")) return "Diğer Haritalar";
         const items = [...doc.querySelectorAll("storeItems storeItem")].slice(0, 12);
         const tally = {};
@@ -2979,7 +2984,7 @@ document.getElementById("upFile").addEventListener("change", async (e) => {
   /* modDesc'ten gelen ad ve açıklamayı, kullanıcı kendisi yazmadıysa doldur */
   const tEl = document.getElementById("upTitle"), dEl = document.getElementById("upDesc");
   if (detectedTitle && (!tEl.value.trim() || tEl.dataset.auto === "1")) { tEl.value = detectedTitle; tEl.dataset.auto = "1"; }
-  if (detectedDesc && (!dEl.value.trim() || dEl.dataset.auto === "1")) { dEl.value = detectedDesc; dEl.dataset.auto = "1"; }
+  if (detectedDesc && (!dEl.value.trim() || dEl.dataset.auto === "1")) { dEl.value = withReq(detectedDesc); dEl.dataset.auto = "1"; }
   const dNote = document.getElementById("descAuto");
   dNote.style.display = "none";
   if (detectedDesc && dEl.dataset.auto === "1" && detectedDescLang !== "tr" && !looksTurkish(detectedDesc)) {
@@ -2988,7 +2993,7 @@ document.getElementById("upFile").addEventListener("change", async (e) => {
     const mine = detectedDesc, lang = detectedDescLang;
     (async () => { try {
       const tr = await translateToTr(mine, lang);
-      if (dEl.dataset.auto === "1" && dEl.value === mine) { dEl.value = tr; dNote.textContent = "Açıklama otomatik Türkçeye çevrildi (istersen düzenleyebilirsin)."; }
+      if (dEl.dataset.auto === "1" && dEl.value === withReq(mine)) { dEl.value = withReq(tr); dNote.textContent = "Açıklama otomatik Türkçeye çevrildi (istersen düzenleyebilirsin)."; }
       else dNote.style.display = "none";
     } catch (_) {
       dNote.textContent = "Açıklama çevrilemedi, orijinal metin bırakıldı.";
@@ -3656,12 +3661,12 @@ body.k-lock{overflow:hidden}
     r.note.textContent = "Okunuyor...";
     var sub = await detectCategory(r.file);
     if (myToken !== token) return;
-    var title = detectedTitle, desc = detectedDesc, lang = detectedDescLang, brand = detectedBrand;
+    var title = detectedTitle, desc = detectedDesc, lang = detectedDescLang, brand = detectedBrand, req = detectedReq;
     var g = resolveGame(r.file, detectedGame, detectedGuess);
     r.category = sub || "Diğer Modlar";
     r.brand = (brand && !/^(none|)$/i.test(brand)) ? brand.toUpperCase() : null;
     r.title.value = title || r.file.name.replace(/\.zip$/i, "");
-    r.desc.value = desc || "";
+    r.desc.value = (desc || req) ? (function (t) { return (req && !/(^|\n)\s*(Gereksinim|Gerekli mod|Requires?)\s*[:：]/i.test(t)) ? (t.trim() ? t.replace(/\s+$/, "") + "\n" : "") + req : t; })(desc || "") : "";
     r.game = g.game; r.gameSel.value = g.game;
     var notes = [r.category];
     if (g.ok && !g.guessed) { notes.push(g.mapped ? g.orig + "'ten dönüştürüldü, " + g.game + "'ya eklenecek" : g.game); r.gameSel.style.display = "none"; }
@@ -3675,7 +3680,7 @@ body.k-lock{overflow:hidden}
       transQueue = transQueue.then(async function () {
         try {
           var tr = await translateToTr(desc, lang);
-          if (r.descAuto && r.desc.value === desc) { r.desc.value = tr; r.note.textContent = base + " · açıklama Türkçeye çevrildi"; }
+          if (r.descAuto && r.desc.value.indexOf(desc) === 0) { r.desc.value = tr + r.desc.value.slice(desc.length); r.note.textContent = base + " · açıklama Türkçeye çevrildi"; }
           else r.note.textContent = base;
         } catch (_) { r.note.textContent = base + " · açıklama çevrilemedi, orijinal bırakıldı"; }
       });
@@ -3847,7 +3852,7 @@ body.k-lock{overflow:hidden}
 #editModal .ed-ph{position:relative;width:84px;height:62px}
 #editModal .ed-ph img{width:100%;height:100%;object-fit:cover;border-radius:10px;border:1px solid #2c3830}
 #editModal .ed-ph button{position:absolute;top:-6px;right:-6px;width:24px;height:24px;border-radius:50%;border:0;background:#c0392b;color:#fff;font-size:14px;line-height:1;cursor:pointer;padding:0}
-#editModal .ed-ph.new img{border-color:#7ee000}
+#editModal .ed-ph .mv{top:auto;bottom:-6px;right:auto;width:26px;height:22px;border-radius:8px;background:#1d261f;border:1px solid #344037;font-size:11px}#editModal .ed-ph .mv.st{left:50%;right:auto;transform:translateX(-50%);width:28px}#editModal .ed-ph .mv.l{left:-4px}#editModal .ed-ph .mv.r{right:-4px;left:auto}#editModal .ed-ph .cv{position:absolute;left:4px;top:4px;background:#7ee000;color:#10170b;font-size:10px;font-weight:900;padding:2px 6px;border-radius:5px}#editModal .ed-ph.new img{border-color:#7ee000}
 #editModal .ed-file{font-size:13px;color:#aab5ac;word-break:break-all}
 #editModal .ed-row{display:flex;gap:10px;margin-top:8px}
 #editModal .ed-row button{flex:1}
@@ -3878,7 +3883,7 @@ body.k-lock{overflow:hidden}
 (function () {
   var $ = function (id) { return document.getElementById(id); };
   var modal = $("editModal"); if (!modal) return;
-  var cur = null, keep = [], add = [], removed = [];
+  var cur = null, keep = [], add = [], removed = [], coverAdd = null;
   var RLS_HINT = "Bu modu güncelleme izni yok. Supabase > SQL Editor'da bir kez şunu çalıştır:\n\ncreate policy \"owner update own mods\" on public.mods for update using (auth.uid() = owner_id) with check (auth.uid() = owner_id);";
 
   function renderPhotos() {
@@ -3888,15 +3893,29 @@ body.k-lock{overflow:hidden}
       var im = document.createElement("img"); im.src = u; im.alt = "";
       var b = document.createElement("button"); b.type = "button"; b.textContent = "×";
       b.addEventListener("click", function () { removed.push(keep.splice(i, 1)[0]); renderPhotos(); });
-      d.appendChild(im); d.appendChild(b); box.appendChild(d);
+      d.appendChild(im); d.appendChild(b); mvBtns(d, keep, i); box.appendChild(d);
     });
     add.forEach(function (f, i) {
       var d = document.createElement("div"); d.className = "ed-ph new";
       var im = document.createElement("img"); im.src = URL.createObjectURL(f); im.alt = "";
       var b = document.createElement("button"); b.type = "button"; b.textContent = "×";
-      b.addEventListener("click", function () { add.splice(i, 1); renderPhotos(); });
-      d.appendChild(im); d.appendChild(b); box.appendChild(d);
+      b.addEventListener("click", function () { if (add[i] === coverAdd) coverAdd = null; add.splice(i, 1); renderPhotos(); });
+      d.appendChild(im); d.appendChild(b); mvBtns(d, add, i); box.appendChild(d);
     });
+  }
+  function mvBtns(d, arr, i) {
+    [["◀", -1], ["▶", 1]].forEach(function (x) {
+      var m = document.createElement("button"); m.type = "button"; m.textContent = x[0]; m.className = "mv" + (x[1] < 0 ? " l" : " r");
+      m.addEventListener("click", function () { var j = i + x[1]; if (j < 0 || j >= arr.length) return; var t = arr[i]; arr[i] = arr[j]; arr[j] = t; renderPhotos(); });
+      d.appendChild(m);
+    });
+    var s = document.createElement("button"); s.type = "button"; s.textContent = "⭐"; s.className = "mv st"; s.title = "Kapak yap";
+    s.addEventListener("click", function () {
+      if (arr === keep) { keep.unshift(keep.splice(i, 1)[0]); coverAdd = null; } else { coverAdd = arr[i]; }
+      renderPhotos();
+    });
+    d.appendChild(s);
+    if ((arr === keep && i === 0 && !coverAdd) || (arr === add && arr[i] === coverAdd)) { var c = document.createElement("span"); c.textContent = "Kapak"; c.className = "cv"; d.appendChild(c); }
   }
   function closeEdit(fromPop) {
     if (!modal.classList.contains("open")) return;
@@ -3908,7 +3927,7 @@ body.k-lock{overflow:hidden}
 
   window.fsOpenEdit = function (id) {
     var m = modData[id]; if (!m) return;
-    cur = m; keep = imgsOf(m).slice(); add = []; removed = [];
+    cur = m; keep = imgsOf(m).slice(); add = []; removed = []; coverAdd = null;
     $("edTitle").value = m.title || ""; $("edDesc").value = m.description || "";
     $("edCat").innerHTML = $("upCategory").innerHTML; $("edCat").value = m.category || "";
     $("edGame").innerHTML = Array.prototype.map.call($("upGame").options, function (o) { return o.value ? '<option>' + o.value + '</option>' : ""; }).join("");
@@ -3941,13 +3960,13 @@ body.k-lock{overflow:hidden}
       var tEl = $("edTitle"), dEl = $("edDesc"), did = [];
       if (detectedTitle && tEl.dataset.manual !== "1") { tEl.value = detectedTitle; did.push("ad"); }
       if (detectedDesc && dEl.dataset.manual !== "1") {
-        dEl.value = detectedDesc; did.push("açıklama");
+        dEl.value = withReq(detectedDesc); did.push("açıklama");
         if (detectedDescLang !== "tr" && !looksTurkish(detectedDesc)) {
           var mine = detectedDesc, lang = detectedDescLang;
           msg.textContent = "Açıklama Türkçeye çevriliyor...";
           try {
             var tr = await translateToTr(mine, lang);
-            if (dEl.dataset.manual !== "1" && dEl.value === mine) dEl.value = tr;
+            if (dEl.dataset.manual !== "1" && dEl.value === withReq(mine)) dEl.value = withReq(tr);
           } catch (_) { msg.textContent = "Açıklama çevrilemedi, orijinal metin bırakıldı."; return; }
         }
       }
@@ -3985,7 +4004,7 @@ body.k-lock{overflow:hidden}
         upd.file_url = supabaseClient.storage.from("mods").getPublicUrl(newZipPath).data.publicUrl;
         oldZipPath = cur.file_path;
       }
-      var urls = keep.slice();
+      var urls = keep.slice(), coverUrl = null;
       for (var i = 0; i < add.length; i++) {
         msg.textContent = "Fotoğraf yükleniyor " + (i + 1) + "/" + add.length + "...";
         var blob = await resizeImage(add[i]);
@@ -3994,7 +4013,9 @@ body.k-lock{overflow:hidden}
         var up = await supabaseClient.storage.from("mods").upload(ip, blob, { contentType: blob.type || "image/jpeg" });
         if (up.error) throw up.error;
         urls.push(supabaseClient.storage.from("mods").getPublicUrl(ip).data.publicUrl);
+        if (add[i] === coverAdd) coverUrl = urls[urls.length - 1];
       }
+      if (coverUrl) urls = [coverUrl].concat(urls.filter(function (u) { return u !== coverUrl; }));
       upd.images = urls; upd.image_url = urls[0];
       msg.textContent = "Kaydediliyor...";
       var r = await supabaseClient.from("mods").update(upd).eq("id", cur.id).select();
@@ -4564,6 +4585,142 @@ body.k-lock .fs-ad-sticky{display:none!important}
       say("✅ modDesc.xml'den okundu: "+got.join(", ")+(ver?", sürüm":"")+(mp?", çok oyunculu":"")+". Kontrol edip düzeltebilirsin.");
     }catch(e){say("Boyut yazıldı ama modDesc.xml okunamadı. Çok oyunculu bilgisini elle yazabilirsin.");}
   });
+})();
+</script>
+<script>
+/* Yükleme formunda fotoğraf sırası: ◀ ▶ ile yer değiştir, ✕ ile çıkar. İlk fotoğraf kapak olur. */
+(function(){
+  var inp=document.getElementById("upImage"); if(!inp) return;
+  var box=document.createElement("div"); box.id="upImgPrev"; box.style.cssText="display:flex;flex-wrap:wrap;gap:10px;margin:10px 0";
+  inp.insertAdjacentElement("afterend",box);
+  var st=document.createElement("style");
+  st.textContent="#upImgPrev .ph{position:relative;width:92px}#upImgPrev img{width:92px;height:68px;object-fit:cover;border-radius:10px;border:1px solid #344037;display:block}#upImgPrev .row{display:flex;gap:4px;margin-top:4px}#upImgPrev button{flex:1;background:#1d261f;border:1px solid #344037;color:#e7eee7;border-radius:8px;padding:4px 0;font-size:13px;cursor:pointer}#upImgPrev .x{position:absolute;top:-6px;right:-6px;width:24px;height:24px;flex:none;border-radius:50%;border:0;background:#c0392b;color:#fff;padding:0}#upImgPrev .cv{position:absolute;left:4px;top:4px;background:#7ee000;color:#10170b;font-size:10px;font-weight:900;padding:2px 6px;border-radius:5px}";
+  document.head.appendChild(st);
+  var list=[];
+  function sync(){var dt=new DataTransfer();list.forEach(function(f){dt.items.add(f)});inp.files=dt.files}
+  function draw(){
+    box.innerHTML="";
+    list.forEach(function(f,i){
+      var d=document.createElement("div");d.className="ph";
+      var im=document.createElement("img");im.src=URL.createObjectURL(f);im.alt="";d.appendChild(im);
+      if(i===0){var c=document.createElement("span");c.className="cv";c.textContent="Kapak";d.appendChild(c)}
+      var x=document.createElement("button");x.type="button";x.className="x";x.textContent="×";
+      x.onclick=function(){list.splice(i,1);sync();draw()};d.appendChild(x);
+      var r=document.createElement("div");r.className="row";
+      [["◀",-1],["▶",1]].forEach(function(m){var b=document.createElement("button");b.type="button";b.textContent=m[0];
+        b.onclick=function(){var j=i+m[1];if(j<0||j>=list.length)return;var t=list[i];list[i]=list[j];list[j]=t;sync();draw()};r.appendChild(b)});
+      d.appendChild(r);box.appendChild(d);});
+  }
+  inp.addEventListener("change",function(){list=Array.prototype.slice.call(inp.files);draw()});
+  setInterval(function(){if(inp.files.length!==list.length){list=Array.prototype.slice.call(inp.files);draw()}},1000);
+})();
+</script>
+<style>
+/* Mod detayinda kapak fotografi kirpilmadan tam gorunsun */
+body .mod-grid .mod-card.open .mod-image[data-gallery]{display:block;height:auto;aspect-ratio:auto;max-height:none;flex:none}
+body .mod-grid .mod-card.open .mod-image[data-gallery]>img{position:static;display:block;width:100%;height:auto;max-height:80vh;object-fit:contain}
+</style>
+<!-- ===== Gerekli mod bağlantıları: "Gereksinim:" satırı -> sitedeki modun sayfasına link (ve karşı modda "Bunu gerektirenler") =====
+     Açıklamaya şöyle yazman yeterli:
+       Gereksinim: Boşalt ve Teslim Et              (sitedeki mod adı)
+       Gereksinim: Boşalt ve Teslim Et (Unload And Deliver)   (parantez içi alternatif ad)
+       Gereksinim: Unload And Deliver | https://drive.google.com/...   (sitede yoksa bu link kullanılır)
+       Gereksinim: Mod A, Mod B                                         (birden fazla)
+     Zip yüklerken modDesc.xml'deki <dependencies> bu satıra otomatik yazılır. -->
+<style>
+.mod-grid .mod-card:not(.open) .req-box{display:none}
+.req-box{margin:16px 0 4px;padding:14px;border-radius:16px;background:#12190f;border:1px solid #3a5a2a}
+.req-box.rev{border-color:#2c3830;background:#0e130f}
+.req-box h4{margin:0 0 6px;font-size:16px;color:#f3f7f2}
+.req-box p{margin:0 0 10px;font-size:13px;line-height:1.4;color:#c7d0c8}
+.req-list{display:flex;flex-direction:column;gap:8px}
+.req-item{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:8px;border-radius:12px;border:1px solid #344037;background:#1d261f;color:#f3f7f2;font:inherit;cursor:pointer;text-decoration:none;box-sizing:border-box}
+.req-item img{flex:none;width:64px;height:46px;object-fit:cover;border-radius:8px;background:#111611}
+.req-item .req-ph{flex:none;width:64px;height:46px;border-radius:8px;background:#111611;display:flex;align-items:center;justify-content:center;font-size:22px}
+.req-item .req-t{flex:1;min-width:0;font-weight:800;font-size:15px;line-height:1.25}
+.req-item .req-t small{display:block;margin-top:2px;font-weight:600;font-size:12px;color:#aab5ac}
+.req-item .req-go{flex:none;color:#7ee000;font-weight:850;font-size:13px;white-space:nowrap}
+.req-item.miss{cursor:default;opacity:.85}
+</style>
+<script>
+(function () {
+  var grid = document.getElementById("modGrid"); if (!grid) return;
+  function esc(t) { return String(t == null ? "" : t).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  function norm(t) { return String(t || "").toLowerCase().replace(/^fs\d\d[_\-\s]*/, "").replace(/[^a-z0-9ğüşıöçâîû]+/g, ""); }
+  var REQ_RE = /^[ \t]*(?:Gereksinim|Gerekli mod(?:lar)?|Requires?|Requirements?)[ \t]*[:：][ \t]*(.+)$/gim;
+  /* açıklamadan [{name, url}] çıkar */
+  function parseReq(desc) {
+    var out = [], m; REQ_RE.lastIndex = 0;
+    while ((m = REQ_RE.exec(String(desc || "")))) {
+      m[1].split(/\s*[;,]\s*|\s+\+\s+/).forEach(function (part) {
+        var um = part.match(/https?:\/\/[^\s)|]+/), url = um ? um[0] : "";
+        var alts = []; part.replace(/\(([^)]*)\)/g, function (_, x) { if (!/^https?:/i.test(x.trim())) alts.push(x.trim()); return ""; });
+        var name = part.replace(/https?:\/\/[^\s)|]+/g, "").replace(/\([^)]*\)/g, "").replace(/[|\-–—:]+\s*$/g, "").replace(/^\s*[|\-–—:]+/g, "").replace(/\s+/g, " ").trim();
+        if (name.length > 1) out.push({ name: name, alts: alts, url: url });
+      });
+    }
+    return out;
+  }
+  function allMods() { return (typeof modData !== "undefined") ? Object.keys(modData).map(function (k) { return modData[k]; }) : []; }
+  function cardOf(id) { var f = null; grid.querySelectorAll(".mod-card").forEach(function (c) { if (c.dataset.id === String(id)) f = c; }); return f; }
+  function findMod(name, game, selfId, alts) {
+    var names = [name].concat(alts || []).map(norm).filter(function (n) { return n.length >= 3; });
+    var best = null, bs = 0;
+    allMods().forEach(function (x) {
+      if (String(x.id) === String(selfId) || !cardOf(x.id)) return;
+      var t = norm(x.title), s = 0;
+      names.forEach(function (n) {
+        var k = 0; if (t === n) k = 10; else if (t.length >= 4 && (t.indexOf(n) > -1 || n.indexOf(t) > -1)) k = 5;
+        if (k > s) s = k;
+      });
+      if (s && x.game === game) s += 2;
+      if (s > bs) { bs = s; best = x; }
+    });
+    return best;
+  }
+  function thumb(m) {
+    var im = (typeof imgsOf === "function") ? imgsOf(m) : []; 
+    return im.length ? '<img src="' + esc(im[0]) + '" alt="" loading="lazy">' : '<span class="req-ph">🧩</span>';
+  }
+  function item(m) {
+    return '<button type="button" class="req-item k-tile" data-open="' + esc(m.id) + '">' + thumb(m) +
+      '<span class="req-t">' + esc(m.title) + '<small>' + esc(m.game || "") + ' · ⬇ ' + Number(m.downloads || 0).toLocaleString("tr-TR") + '</small></span><span class="req-go">Modu aç →</span></button>';
+  }
+  function build(card) {
+    var old = card.querySelector(".req-wrap"); if (old) old.remove();
+    var m = (typeof modData !== "undefined") && modData[card.dataset.id]; if (!m) return;
+    var html = "", reqs = parseReq(m.description);
+    if (reqs.length) {
+      html += '<div class="req-box"><h4>🧩 Gerekli mod</h4><p>Bu mod aşağıdaki mod olmadan çalışmaz. İkisini de indirip mods klasörüne koy.</p><div class="req-list">';
+      reqs.forEach(function (r) {
+        var f = findMod(r.name, m.game, m.id, r.alts);
+        if (f) html += item(f);
+        else if (r.url) html += '<a class="req-item" href="' + esc(r.url) + '" target="_blank" rel="noopener"><span class="req-ph">🧩</span><span class="req-t">' + esc(r.name) + '<small>Sitede ayrı sayfası yok, bağlantıdan indir</small></span><span class="req-go">İndir ↗</span></a>';
+        else html += '<div class="req-item miss"><span class="req-ph">🧩</span><span class="req-t">' + esc(r.name) + '<small>Sitede bulunamadı</small></span></div>';
+      });
+      html += "</div></div>";
+    }
+    var rev = allMods().filter(function (x) {
+      if (String(x.id) === String(m.id) || !cardOf(x.id)) return false;
+      return parseReq(x.description).some(function (r) { var f = findMod(r.name, x.game, x.id, r.alts); return f && String(f.id) === String(m.id); });
+    });
+    if (rev.length) {
+      html += '<div class="req-box rev"><h4>🔗 Bu modla çalışan modlar</h4><p>Aşağıdaki modlar çalışmak için bu moda ihtiyaç duyar.</p><div class="req-list">' + rev.map(item).join("") + "</div></div>";
+    }
+    if (!html) return;
+    var w = document.createElement("div"); w.className = "req-wrap"; w.innerHTML = html;
+    var anchor = card.querySelector(".k-ad-wrap") || card.querySelector("a.download");
+    if (anchor) anchor.parentNode.insertBefore(w, anchor); else card.querySelector(".mod-info").appendChild(w);
+  }
+  new MutationObserver(function (list) {
+    list.forEach(function (r) {
+      var c = r.target;
+      if (!c.classList || !c.classList.contains("mod-card")) return;
+      if (c.classList.contains("open")) { if (!c.querySelector(".req-wrap")) build(c); }
+      else { var w = c.querySelector(".req-wrap"); if (w) w.remove(); }
+    });
+  }).observe(grid, { attributes: true, attributeFilter: ["class"], subtree: true });
+  grid.querySelectorAll(".mod-card.open").forEach(build);
 })();
 </script>
 </body></html>
