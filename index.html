@@ -475,6 +475,13 @@ nav.pager{display:flex;position:static;inset:auto;top:auto;left:auto;right:auto;
       <input id="upTitle" type="text" placeholder="Mod adı" required>
       <textarea id="upDesc" rows="3" placeholder="Açıklama"></textarea>
       <p id="descAuto" class="up-note" style="display:none"></p>
+      <div class="up-label">Gerekli mod (isteğe bağlı)</div>
+      <input id="upReqFile" type="file" accept=".zip">
+      <p id="reqAuto" class="up-note">Bu modun çalışması için başka bir mod gerekiyorsa zip dosyasını seç. Ad, açıklama ve kategori modDesc.xml'den otomatik doldurulur ve gerekli mod sitede ayrı bir mod olarak yayınlanır. Gerekli mod sitede zaten varsa dosya seçme, sadece adını yaz.</p>
+      <input id="upReqName" type="text" placeholder="Gerekli modun adı" autocomplete="off">
+      <textarea id="upReqDesc" rows="3" placeholder="Gerekli modun açıklaması"></textarea>
+      <label class="up-label" for="upReqImage">Gerekli mod fotoğrafları (dosya seçtiysen en az 1, en fazla 10)</label>
+      <input id="upReqImage" type="file" accept="image/*" multiple>
       <select id="upGame" style="display:none"><option value="" selected>Oyun sürümünü seç...</option><option>FS26</option><option>FS23</option><option>FS20</option></select>
       <p id="gameAuto" class="up-note"></p>
       <select id="upPlatform" style="display:none"><option>Android</option></select>
@@ -3093,6 +3100,46 @@ function uploadWithProgress(path, file, onP) {
     x.send(fd);
   }));
 }
+/* Gerekli mod alanları: dosya seçildiyse ayrı bir mod olarak yüklenir, ana modun açıklamasına "Gereksinim: Ad" satırı eklenir */
+const reqInfo = { game: "", category: "", brand: null };
+async function detectReq(f) {
+  const sv = [detectedGame, detectedGuess, detectedBrand, detectedTitle, detectedDesc, detectedDescLang, detectedReq];
+  let out = { title: "", desc: "", lang: "", game: "", category: "", brand: null };
+  try {
+    out.category = (await detectCategory(f)) || "";
+    out.title = detectedTitle; out.desc = detectedDesc; out.lang = detectedDescLang; out.brand = detectedBrand;
+    const fm = f.name.match(/(?:^|[^a-z0-9])FS[\s_\-]?(\d\d)(?!\d)/i);
+    let g = detectedGame || (fm ? "FS" + fm[1] : null) || detectedGuess;
+    if (g && GAME_MAP[g]) g = GAME_MAP[g];
+    out.game = g || "";
+  } finally { [detectedGame, detectedGuess, detectedBrand, detectedTitle, detectedDesc, detectedDescLang, detectedReq] = sv; }
+  return out;
+}
+document.getElementById("upReqFile").addEventListener("change", async (e) => {
+  const f = e.target.files[0], note = document.getElementById("reqAuto");
+  const nEl = document.getElementById("upReqName"), dEl = document.getElementById("upReqDesc");
+  if (!f) return;
+  note.textContent = "Gerekli mod okunuyor...";
+  const r = await detectReq(f);
+  reqInfo.game = ["FS26", "FS23", "FS20"].includes(r.game) ? r.game : ""; reqInfo.category = r.category; reqInfo.brand = r.brand;
+  nEl.value = r.title || depName(f.name); nEl.dataset.auto = "1";
+  if (r.desc) { dEl.value = r.desc; dEl.dataset.auto = "1"; }
+  note.textContent = "Ad ve açıklama gerekli modun modDesc.xml'inden dolduruldu (istersen düzenle). Şimdi fotoğraflarını seç.";
+  if (r.desc && r.lang !== "tr" && !looksTurkish(r.desc)) {
+    note.textContent += " Açıklama Türkçeye çevriliyor...";
+    try { const tr = await translateToTr(r.desc, r.lang); if (dEl.dataset.auto === "1" && dEl.value === r.desc) { dEl.value = tr; note.textContent = "Ad ve açıklama otomatik dolduruldu, açıklama Türkçeye çevrildi. Şimdi fotoğraflarını seç."; } }
+    catch (_) { note.textContent = "Ad ve açıklama dolduruldu (açıklama çevrilemedi). Şimdi fotoğraflarını seç."; }
+  }
+});
+["upReqName", "upReqDesc"].forEach(id => document.getElementById(id).addEventListener("input", e => { e.target.dataset.auto = "0"; }));
+function buildDesc() {
+  let desc = document.getElementById("upDesc").value.trim();
+  const name = document.getElementById("upReqName").value.trim().replace(/[|\n]+/g, " ");
+  if (!name) return desc;
+  const re = /^[ \t]*(?:Gereksinim|Gerekli mod(?:lar)?|Requires?|Requirements?)[ \t]*[:：][ \t]*(.+)$/gim;
+  desc = desc.replace(re, "").replace(/\n{3,}/g, "\n\n").trim();
+  return (desc ? desc + "\n" : "") + "Gereksinim: " + name;
+}
 uploadForm.addEventListener("submit", async (event) => {
   event.preventDefault();
   if (!supabaseClient) { upMsg.textContent = "Hata: Supabase yüklenemedi."; return; }
@@ -3106,6 +3153,14 @@ uploadForm.addEventListener("submit", async (event) => {
   const imgFiles = [...document.getElementById("upImage").files];
   if (imgFiles.length < 1) { upMsg.textContent = "En az 1 fotoğraf seçmelisin."; return; }
   if (imgFiles.length > 10) { upMsg.textContent = "En fazla 10 fotoğraf seçebilirsin."; return; }
+  const reqFile0 = document.getElementById("upReqFile").files[0];
+  if (reqFile0) {
+    if (!document.getElementById("upReqName").value.trim()) { upMsg.textContent = "Gerekli modun adını yaz."; return; }
+    const rc = document.getElementById("upReqImage").files.length;
+    if (rc < 1) { upMsg.textContent = "Gerekli mod için en az 1 fotoğraf seç."; return; }
+    if (rc > 10) { upMsg.textContent = "Gerekli mod için en fazla 10 fotoğraf seçebilirsin."; return; }
+    if (reqFile0.size > 50 * 1048576) { upMsg.textContent = "Gerekli mod dosyası 50 MB'dan büyük olamaz."; return; }
+  }
   upSubmit.disabled = true;
   upMsg.textContent = "Yükleniyor...";
   try {
@@ -3115,6 +3170,38 @@ uploadForm.addEventListener("submit", async (event) => {
     const stamp = Date.now();
     const path = file ? uid + "/" + stamp + "/" + file.name : "";
     if (file) await uploadWithProgress(path, file, (p, l, t) => { upMsg.textContent = "Mod dosyası yükleniyor %" + p + " (" + (l / 1048576).toFixed(1) + " / " + (t / 1048576).toFixed(1) + " MB)"; });
+    const reqFile = document.getElementById("upReqFile").files[0];
+    if (reqFile) {
+      const rpath = uid + "/" + stamp + "/gerekli_" + reqFile.name;
+      await uploadWithProgress(rpath, reqFile, (p) => { upMsg.textContent = "Gerekli mod yükleniyor %" + p; });
+      const rUrls = [], rImgs = [...document.getElementById("upReqImage").files];
+      for (let i = 0; i < rImgs.length; i++) {
+        upMsg.textContent = "Gerekli mod fotoğrafı " + (i + 1) + "/" + rImgs.length + "...";
+        const blob = await resizeImage(rImgs[i]);
+        const ext = blob.type === "image/png" ? "png" : "jpg";
+        const ipath = uid + "/" + stamp + "/gerekli_foto" + (i + 1) + "_" + Math.random().toString(36).slice(2, 8) + "." + ext;
+        const ui = await supabaseClient.storage.from("mods").upload(ipath, blob, { contentType: blob.type || "image/jpeg" });
+        if (ui.error) throw ui.error;
+        rUrls.push(supabaseClient.storage.from("mods").getPublicUrl(ipath).data.publicUrl);
+      }
+      upMsg.textContent = "Gerekli mod kaydediliyor...";
+      const rb = reqInfo.brand;
+      const rins = await supabaseClient.from("mods").insert({
+        title: document.getElementById("upReqName").value.trim(),
+        description: document.getElementById("upReqDesc").value.trim(),
+        game: reqInfo.game || document.getElementById("upGame").value,
+        platform: document.getElementById("upPlatform").value,
+        category: reqInfo.category || "Diğer Modlar",
+        brand: (rb && !/^(none|)$/i.test(rb)) ? rb.toUpperCase() : null,
+        file_path: rpath,
+        file_url: supabaseClient.storage.from("mods").getPublicUrl(rpath).data.publicUrl,
+        status: "approved",
+        owner_id: uid,
+        image_url: rUrls[0],
+        images: rUrls
+      });
+      if (rins.error) throw rins.error;
+    }
     const imageUrls = [];
     for (let i = 0; i < imgFiles.length; i++) {
       upMsg.textContent = "Foto yükleniyor " + (i + 1) + "/" + imgFiles.length + "...";
@@ -3129,7 +3216,7 @@ uploadForm.addEventListener("submit", async (event) => {
     const pub = file ? supabaseClient.storage.from("mods").getPublicUrl(path) : null;
     const ins = await supabaseClient.from("mods").insert({
       title: document.getElementById("upTitle").value.trim(),
-      description: document.getElementById("upDesc").value.trim(),
+      description: buildDesc(),
       game: document.getElementById("upGame").value,
       platform: document.getElementById("upPlatform").value,
       category: document.getElementById("upCategory").value,
@@ -3893,6 +3980,13 @@ body.k-lock{overflow:hidden}
     <label>Büyük mod linki (50 MB üstü)</label>
     <input id="edLink" type="url" placeholder="https://www.mediafire.com/file/...">
     <div class="ed-file">Link yazarsan indirme bu linke gider. Link yazdıysan yukarıdaki .zip sadece ad/açıklama okumak için kullanılır, yüklenmez.</div>
+    <label>Gerekli mod (isteğe bağlı)</label>
+    <input id="edReqZip" type="file" accept=".zip">
+    <div class="ed-file" id="edReqNote">Bu mod başka bir moda ihtiyaç duyuyorsa zip'ini seç: ad, açıklama ve kategori modDesc.xml'den doldurulur ve gerekli mod sitede ayrı mod olarak yayınlanır. Sitede zaten varsa dosya seçme, sadece adını yaz.</div>
+    <input id="edReqName" type="text" placeholder="Gerekli modun adı">
+    <textarea id="edReqDesc" rows="3" placeholder="Gerekli modun açıklaması"></textarea>
+    <label>Gerekli mod fotoğrafları (dosya seçtiysen en az 1, en fazla 10)</label>
+    <input id="edReqImg" type="file" accept="image/*" multiple>
     <div id="edMsg"></div>
     <div class="ed-row"><button type="button" id="edCancel">Vazgeç</button><button type="button" id="edSave">Kaydet</button></div>
   </div>
@@ -3901,7 +3995,7 @@ body.k-lock{overflow:hidden}
 (function () {
   var $ = function (id) { return document.getElementById(id); };
   var modal = $("editModal"); if (!modal) return;
-  var cur = null, keep = [], add = [], removed = [], coverAdd = null;
+  var cur = null, keep = [], add = [], removed = [], coverAdd = null, edReq = { game: "", category: "", brand: null };
   var RLS_HINT = "Bu modu güncelleme izni yok. Supabase > SQL Editor'da bir kez şunu çalıştır:\n\ncreate policy \"owner update own mods\" on public.mods for update using (auth.uid() = owner_id) with check (auth.uid() = owner_id);";
 
   function renderPhotos() {
@@ -3952,6 +4046,7 @@ body.k-lock{overflow:hidden}
     $("edGame").value = m.game || "";
     $("edFileName").textContent = "Şu anki dosya: " + ((m.file_path || "").split("/").pop() || "—");
     $("edZip").value = ""; $("edAddImg").value = ""; $("edMsg").textContent = "";
+    $("edReqZip").value = ""; $("edReqName").value = ""; $("edReqDesc").value = ""; $("edReqImg").value = ""; edReq = { game: "", category: "", brand: null };
     $("edTitle").dataset.manual = "0"; $("edDesc").dataset.manual = "0";
     $("edSave").disabled = false;
     renderPhotos();
@@ -3991,6 +4086,22 @@ body.k-lock{overflow:hidden}
       msg.textContent = did.length ? "modDesc.xml'den dolduruldu: " + did.join(" ve ") + " (istersen düzenleyebilirsin)." : "";
     } catch (_) { msg.textContent = ""; }
   });
+  ["edReqName", "edReqDesc"].forEach(function (id) { $(id).addEventListener("input", function () { $(id).dataset.manual = "1"; }); });
+  $("edReqZip").addEventListener("change", async function () {
+    var f = $("edReqZip").files[0], note = $("edReqNote"); if (!f) return;
+    note.textContent = "Gerekli mod okunuyor...";
+    $("edReqName").dataset.manual = "0"; $("edReqDesc").dataset.manual = "0";
+    try {
+      var r = await detectReq(f);
+      edReq = { game: ["FS26", "FS23", "FS20"].indexOf(r.game) > -1 ? r.game : "", category: r.category, brand: r.brand };
+      $("edReqName").value = r.title || depName(f.name);
+      if (r.desc) $("edReqDesc").value = r.desc;
+      note.textContent = "Ad ve açıklama gerekli modun modDesc.xml'inden dolduruldu (istersen düzenle). Şimdi fotoğraflarını seç.";
+      if (r.desc && r.lang !== "tr" && !looksTurkish(r.desc)) {
+        try { var tr = await translateToTr(r.desc, r.lang); if ($("edReqDesc").dataset.manual !== "1" && $("edReqDesc").value === r.desc) { $("edReqDesc").value = tr; note.textContent = "Ad ve açıklama dolduruldu, açıklama Türkçeye çevrildi. Şimdi fotoğraflarını seç."; } } catch (_) {}
+      }
+    } catch (_) { note.textContent = "Gerekli mod okunamadı, adı ve açıklamayı elle yaz."; }
+  });
   $("edCancel").addEventListener("click", function () { closeEdit(); });
   modal.addEventListener("click", function (e) { if (e.target === modal) closeEdit(); });
 
@@ -4000,12 +4111,49 @@ body.k-lock{overflow:hidden}
     if (!title) { msg.textContent = "Mod adı boş olamaz."; return; }
     if (keep.length + add.length < 1) { msg.textContent = "En az 1 fotoğraf olmalı."; return; }
     if (!supabaseClient || !currentUid) { msg.textContent = "Önce giriş yapmalısın."; return; }
+    var rZip = $("edReqZip").files[0], rName = $("edReqName").value.trim().replace(/[|\n]+/g, " ");
+    if (rZip) {
+      if (!rName) { msg.textContent = "Gerekli modun adını yaz."; return; }
+      if ($("edReqImg").files.length < 1) { msg.textContent = "Gerekli mod için en az 1 fotoğraf seç."; return; }
+      if ($("edReqImg").files.length > 10) { msg.textContent = "Gerekli mod için en fazla 10 fotoğraf seçebilirsin."; return; }
+      if (rZip.size > 50 * 1048576) { msg.textContent = "Gerekli mod dosyası 50 MB'dan büyük olamaz."; return; }
+    }
     btn.disabled = true;
     try {
       var stamp = Date.now(), upd = {
         title: title, description: $("edDesc").value.trim(),
         category: $("edCat").value, game: $("edGame").value
       };
+      if (rZip) {
+        var rpath = currentUid + "/" + stamp + "/gerekli_" + rZip.name;
+        await uploadWithProgress(rpath, rZip, function (p) { msg.textContent = "Gerekli mod yükleniyor... %" + p; });
+        var rUrls = [], rImgs = Array.prototype.slice.call($("edReqImg").files);
+        for (var ri = 0; ri < rImgs.length; ri++) {
+          msg.textContent = "Gerekli mod fotoğrafı " + (ri + 1) + "/" + rImgs.length + "...";
+          var rb = await resizeImage(rImgs[ri]);
+          var rext = rb.type === "image/png" ? "png" : "jpg";
+          var rip = currentUid + "/" + stamp + "/gerekli_foto" + (ri + 1) + "_" + Math.random().toString(36).slice(2, 8) + "." + rext;
+          var rup = await supabaseClient.storage.from("mods").upload(rip, rb, { contentType: rb.type || "image/jpeg" });
+          if (rup.error) throw rup.error;
+          rUrls.push(supabaseClient.storage.from("mods").getPublicUrl(rip).data.publicUrl);
+        }
+        msg.textContent = "Gerekli mod kaydediliyor...";
+        var rbr = edReq.brand;
+        var rins = await supabaseClient.from("mods").insert({
+          title: rName, description: $("edReqDesc").value.trim(),
+          game: edReq.game || $("edGame").value, platform: $("upPlatform").value,
+          category: edReq.category || "Diğer Modlar",
+          brand: (rbr && !/^(none|)$/i.test(rbr)) ? rbr.toUpperCase() : null,
+          file_path: rpath, file_url: supabaseClient.storage.from("mods").getPublicUrl(rpath).data.publicUrl,
+          status: "approved", owner_id: currentUid, image_url: rUrls[0], images: rUrls
+        });
+        if (rins.error) throw rins.error;
+      }
+      if (rName) {
+        var rre = /^[ \t]*(?:Gereksinim|Gerekli mod(?:lar)?|Requires?|Requirements?)[ \t]*[:：][ \t]*(.+)$/gim;
+        var bd = upd.description.replace(rre, "").replace(/\n{3,}/g, "\n\n").trim();
+        upd.description = (bd ? bd + "\n" : "") + "Gereksinim: " + rName;
+      }
       var zip = $("edZip").files[0], oldZipPath = null, newZipPath = null;
       var edL = ($("edLink") && $("edLink").value.trim()) || "";
       if (edL) {
