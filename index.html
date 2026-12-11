@@ -2511,16 +2511,34 @@ document.getElementById("myStats").addEventListener("click", async () => {
     bindClose();
     return;
   }
+    let hourly = (data && data.hourly) || null;
+  if (!hourly) { try { const hr = await Promise.race([supabaseClient.rpc("visit_stats_hourly"), new Promise((_, rej) => setTimeout(() => rej(new Error("t")), 8000))]); if (!hr.error && Array.isArray(hr.data)) hourly = hr.data; } catch (_) {} }
   const n = (v) => Number(v || 0).toLocaleString("tr");
   const tile = (t, v, u) => '<div style="background:#141a14;border-radius:12px;padding:12px"><div style="font-size:12px;opacity:.7">' + t + '</div><div style="font-size:24px;font-weight:800;color:#a8d400">' + n(v) + '</div><div style="font-size:12px;opacity:.7">' + n(u) + ' tekil</div></div>';
   const daily = data.daily || [], max = Math.max(1, ...daily.map(d => Number(d.c)));
   const rows = daily.slice().reverse().map(d => '<div style="display:flex;align-items:center;gap:8px;font-size:13px;margin:4px 0"><span style="width:62px;opacity:.7">' + esc(String(d.d).slice(5).split("-").reverse().join(".")) + '</span><span style="flex:1;background:#141a14;border-radius:6px;overflow:hidden"><i style="display:block;height:10px;background:#7ee000;width:' + Math.round(100 * Number(d.c) / max) + '%"></i></span><b style="width:70px;text-align:right">' + n(d.c) + ' / ' + n(d.u) + '</b></div>').join("");
   const refs = (data.refs || []).map(r => '<div style="display:flex;justify-content:space-between;font-size:13px;margin:3px 0"><span>' + esc(r.ref) + '</span><b>' + n(r.c) + '</b></div>').join("") || '<span style="font-size:13px;opacity:.6">Henüz yok</span>';
+  let hourHtml;
+  if (hourly) {
+    const H = {}; hourly.forEach(r => { H[Number(r.h)] = r; });
+    const mx = Math.max(1, ...hourly.map(r => Number(r.d30 || 0)));
+    let pkH = -1, pkV = 0, s0 = 0, s7 = 0, s30 = 0, tr = "";
+    hourly.forEach(r => { if (Number(r.d30 || 0) > pkV) { pkV = Number(r.d30); pkH = Number(r.h); } });
+    for (let h = 0; h < 24; h++) {
+      const r = H[h] || {}, a = Number(r.today || 0), b = Number(r.d7 || 0), c = Number(r.d30 || 0), p = Math.round(100 * c / mx);
+      s0 += a; s7 += b; s30 += c;
+      tr += '<tr' + (h === pkH ? ' style="color:#a8d400;font-weight:800"' : '') + '><td style="padding:5px 6px;opacity:.8">' + String(h).padStart(2, "0") + ':00</td><td style="text-align:right;padding:5px 6px">' + n(a) + '</td><td style="text-align:right;padding:5px 6px">' + n(b) + '</td><td style="text-align:right;padding:5px 8px;background:linear-gradient(90deg,#2a4a0d ' + p + '%,transparent ' + p + '%)">' + n(c) + '</td></tr>';
+    }
+    tr += '<tr style="border-top:1px solid #2a3a1a;font-weight:800"><td style="padding:7px 6px">Toplam</td><td style="text-align:right;padding:7px 6px">' + n(s0) + '</td><td style="text-align:right;padding:7px 6px">' + n(s7) + '</td><td style="text-align:right;padding:7px 8px">' + n(s30) + '</td></tr>';
+    hourHtml = '<h4 style="margin:16px 0 4px;font-size:14px">Saatlere göre ziyaret (TR saati)</h4><p style="font-size:12px;opacity:.6;margin:0 0 6px">' + (pkH >= 0 ? 'En yoğun saat: ' + String(pkH).padStart(2, "0") + ':00 (30 gün)' : 'Henüz veri yok') + '</p><table style="width:100%;border-collapse:collapse;font-size:13px"><thead><tr style="opacity:.6;font-size:12px"><th style="text-align:left;padding:4px 6px;font-weight:600">Saat</th><th style="text-align:right;padding:4px 6px;font-weight:600">Bugün</th><th style="text-align:right;padding:4px 6px;font-weight:600">7 gün</th><th style="text-align:right;padding:4px 8px;font-weight:600">30 gün</th></tr></thead><tbody>' + tr + '</tbody></table>';
+  } else {
+    hourHtml = '<h4 style="margin:16px 0 4px;font-size:14px">Saatlere göre ziyaret</h4><p style="font-size:13px;opacity:.7;margin:0">Saatlik veri alınamadı. saatlik_istatistik.sql dosyasını Supabase SQL Editor\'de bir kez çalıştır.</p>';
+  }
   box.innerHTML = card('<div style="position:sticky;top:-18px;z-index:1;background:#0d100d;display:flex;justify-content:space-between;align-items:center;margin:-18px -18px 12px;padding:14px 18px"><b style="font-size:18px">📊 Ziyaretçi İstatistik</b><button data-stclose aria-label="Kapat" style="background:#1d261d;border:0;color:#fff;font-size:20px;width:40px;height:40px;border-radius:10px">✕</button></div>'
     + '<p style="font-size:12px;opacity:.6;margin:0 0 10px">Sadece sen görüyorsun. Kendi girişlerin sayılmaz.</p>'
     + '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">' + tile("Bugün", data.today, data.today_u) + tile("Son 7 gün", data.d7, data.d7_u) + tile("Son 30 gün", data.d30, data.d30_u) + tile("Toplam", data.total, data.total_u) + '</div>'
     + '<h4 style="margin:16px 0 6px;font-size:14px">Son 14 gün (ziyaret / tekil)</h4>' + (rows || '<span style="font-size:13px;opacity:.6">Henüz veri yok</span>')
-    + '<h4 style="margin:16px 0 6px;font-size:14px">Nereden geldiler (30 gün)</h4>' + refs + '<div style="position:sticky;bottom:-18px;background:#0d100d;margin:14px -18px -18px;padding:12px 18px"><button data-stclose style="width:100%;padding:13px;border-radius:12px;border:0;background:#7ee000;font-weight:800;font-size:15px">Kapat</button></div>');
+    + hourHtml + '<h4 style="margin:16px 0 6px;font-size:14px">Nereden geldiler (30 gün)</h4>' + refs + '<div style="position:sticky;bottom:-18px;background:#0d100d;margin:14px -18px -18px;padding:12px 18px"><button data-stclose style="width:100%;padding:13px;border-radius:12px;border:0;background:#7ee000;font-weight:800;font-size:15px">Kapat</button></div>');
   bindClose();
 });
 document.getElementById("myMods").addEventListener("click", () => { profileMenu.hidden = true; pickGame("Tümü"); ownerFilter = currentUid; ownerName = "Modlarım"; filterMods(); goTo("#mods"); });
@@ -4721,6 +4739,100 @@ body .mod-grid .mod-card.open .mod-image[data-gallery]>img{position:static;displ
     });
   }).observe(grid, { attributes: true, attributeFilter: ["class"], subtree: true });
   grid.querySelectorAll(".mod-card.open").forEach(build);
+})();
+</script>
+<!-- ===== Mod detay: KingMods tarzı yayıncı / bilgi satırı / devamını oku / etiketler ===== -->
+<style>
+.k-head,.k-chips,.k-rm{display:none}
+.mod-grid .mod-card.open .mod-info{display:flex;flex-direction:column;align-items:stretch}
+.mod-grid .mod-card.open .mod-info>.tag{display:none}
+.mod-grid .mod-card.open .mod-info>h3{order:1}
+.mod-grid .mod-card.open .k-head{display:block;order:2}
+.mod-grid .mod-card.open .mod-meta{order:3;margin:6px 0 14px;padding:0}
+.mod-grid .mod-card.open .mod-meta .by{display:none}
+.mod-grid .mod-card.open .mod-info>.desc{order:4;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:9;overflow:hidden;white-space:pre-line;font-size:17px;line-height:1.55;color:#eef3ee;margin:0}
+.mod-grid .mod-card.open .mod-info>.desc.full{display:block;-webkit-line-clamp:unset}
+.mod-grid .mod-card.open .k-rm{display:block;order:5;align-self:flex-start;background:none;border:0;color:#8a948b;font-weight:800;font-size:17px;padding:10px 0 4px;cursor:pointer}
+.mod-grid .mod-card.open .k-chips{display:flex;order:6;flex-wrap:wrap;gap:10px;margin:12px 0 4px}
+.mod-grid .mod-card.open .card-actions{order:7}
+.mod-grid .mod-card.open .edit-btn{order:8}
+.mod-grid .mod-card.open .k-ad-wrap{order:9}
+.mod-grid .mod-card.open a.download{order:10}
+.mod-grid .mod-card.open .approve-btn{order:11}
+.mod-grid .mod-card.open .del-btn{order:12}
+.mod-grid .mod-card.open .k-more{order:13}
+.k-auth{display:flex;align-items:center;gap:14px;margin:4px 0 16px}
+.k-av{flex:none;width:60px;height:60px;border-radius:50%;background:#16301f;border:2px solid #2c3830;overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:26px}
+.k-av img{width:100%;height:100%;object-fit:cover}
+.k-an{flex:1;min-width:0}
+.k-an b{display:block;font-size:19px;color:#f3f7f2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.k-an span{font-size:15px;color:#98a39a}
+.k-sub{flex:none;display:flex;align-items:center;gap:8px;background:#7d9000;color:#fff;border:0;border-radius:999px;padding:13px 22px;font-weight:800;font-size:17px;cursor:pointer}
+.k-sub.on{background:#1d261d;color:#a8d400;border:1px solid #3a5a2a}
+.k-sub svg{width:20px;height:20px}
+.k-info{display:flex;flex-wrap:wrap;gap:12px 22px;margin:0 0 10px;font-weight:700;font-size:17px;color:#f3f7f2}
+.k-info span{display:flex;align-items:center;gap:8px}
+.k-info svg{width:22px;height:22px;flex:none}
+.k-chip{display:flex;align-items:center;gap:8px;background:#1d2a07;color:#8fb300;border-radius:999px;padding:10px 18px;font-weight:700;font-size:17px}
+</style>
+<script>
+(function () {
+  var grid = document.getElementById("modGrid");
+  if (!grid) return;
+  function e2(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  var IC = {
+    cal: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M8 2v4M16 2v4M3 10h18"/></svg>',
+    ver: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 3v5h-5M12 7v5l3 2"/></svg>',
+    dl: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 11l5 5 5-5M5 21h14"/></svg>',
+    bell: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 22a2.5 2.5 0 0 0 2.5-2.5h-5A2.5 2.5 0 0 0 12 22zm7-6V11a7 7 0 0 0-5-6.7V3a2 2 0 0 0-4 0v1.3A7 7 0 0 0 5 11v5l-2 2v1h18v-1z"/></svg>',
+    ok: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg>'
+  };
+  function followed(uid) { try { return localStorage.getItem("fsfollow_" + uid) === "1"; } catch (_) { return false; } }
+  function cleanup(card) {
+    card.__kd = 0;
+    ["k-head", "k-chips", "k-rm"].forEach(function (c) { var x = card.querySelector("." + c); if (x) x.remove(); });
+    var d = card.querySelector(".mod-info>.desc"); if (d) d.classList.remove("full");
+  }
+  function decorate(card) {
+    var info = card.querySelector(".mod-info"); if (!info) return;
+    var id = card.dataset.id, m = modData[id] || {}, uid = m.owner_id || "";
+    var name = PN[uid] || "Yayıncı", av = AV[uid];
+    var cnt = Object.keys(modData).filter(function (k) { return modData[k].owner_id === uid; }).length;
+    var ver = String(m.version || "V1.0.0.0"); if (!/^v/i.test(ver)) ver = "V" + ver;
+    var head = document.createElement("div"); head.className = "k-head";
+    head.innerHTML = '<div class="k-auth"><div class="k-av">' + (av ? '<img src="' + e2(av) + '" alt="">' : "👤") + '</div>'
+      + '<div class="k-an"><b>' + e2(name) + '</b><span>' + cnt + ' mod</span></div>'
+      + '<button type="button" class="k-sub" data-uid="' + e2(uid) + '">' + IC.bell + '<i></i></button></div>'
+      + '<div class="k-info"><span>' + IC.cal + e2(timeAgoTr(m.created_at)) + '</span><span>' + IC.ver + e2(ver) + '</span><span>' + IC.dl + Number(m.downloads || 0).toLocaleString("tr-TR") + '</span></div>';
+    var sub = head.querySelector(".k-sub");
+    function paint() { var on = followed(uid); sub.classList.toggle("on", on); sub.querySelector("i").textContent = on ? "Abone olundu" : "Abone"; }
+    paint();
+    sub.addEventListener("click", function (ev) {
+      ev.preventDefault(); ev.stopPropagation();
+      try { if (followed(uid)) localStorage.removeItem("fsfollow_" + uid); else localStorage.setItem("fsfollow_" + uid, "1"); } catch (_) {}
+      paint();
+    });
+    info.querySelector("h3").insertAdjacentElement("afterend", head);
+    var chips = document.createElement("div"); chips.className = "k-chips";
+    [m.platform, m.game, m.category].forEach(function (t) { if (t) { var c = document.createElement("span"); c.className = "k-chip"; c.innerHTML = IC.ok + e2(t); chips.appendChild(c); } });
+    var desc = info.querySelector(".desc");
+    if (desc) {
+      desc.insertAdjacentElement("afterend", chips);
+      var rm = document.createElement("button"); rm.type = "button"; rm.className = "k-rm"; rm.textContent = "Devamını oku"; rm.hidden = true;
+      desc.insertAdjacentElement("afterend", rm);
+      rm.addEventListener("click", function (ev) { ev.preventDefault(); ev.stopPropagation(); var f = desc.classList.toggle("full"); rm.textContent = f ? "Daha az göster" : "Devamını oku"; });
+      requestAnimationFrame(function () { rm.hidden = !(desc.scrollHeight > desc.clientHeight + 2); });
+    } else info.appendChild(chips);
+  }
+  new MutationObserver(function (list) {
+    if (!list.some(function (r) { return r.target.classList && r.target.classList.contains("mod-card"); })) return;
+    grid.querySelectorAll(".mod-card").forEach(function (c) {
+      var open = c.classList.contains("open");
+      if (open && !c.__kd) { c.__kd = 1; decorate(c); }
+      else if (!open && c.__kd) cleanup(c);
+    });
+  }).observe(grid, { attributes: true, attributeFilter: ["class"], subtree: true });
+  grid.querySelectorAll(".mod-card.open").forEach(function (c) { if (!c.__kd) { c.__kd = 1; decorate(c); } });
 })();
 </script>
 </body></html>
