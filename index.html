@@ -2527,19 +2527,29 @@ document.getElementById("myStats").addEventListener("click", async () => {
   const daily = data.daily || [], max = Math.max(1, ...daily.map(d => Number(d.c)));
   const rows = daily.slice().reverse().map(d => '<div style="display:flex;align-items:center;gap:8px;font-size:13px;margin:4px 0"><span style="width:62px;opacity:.7">' + esc(String(d.d).slice(5).split("-").reverse().join(".")) + '</span><span style="flex:1;background:#141a14;border-radius:6px;overflow:hidden"><i style="display:block;height:10px;background:#7ee000;width:' + Math.round(100 * Number(d.c) / max) + '%"></i></span><b style="width:70px;text-align:right">' + n(d.c) + ' / ' + n(d.u) + '</b></div>').join("");
   const refs = (data.refs || []).map(r => '<div style="display:flex;justify-content:space-between;font-size:13px;margin:3px 0"><span>' + esc(r.ref) + '</span><b>' + n(r.c) + '</b></div>').join("") || '<span style="font-size:13px;opacity:.6">Henüz yok</span>';
-  let hourHtml;
+  let hourHtml, hrChart = null;
   if (hourly) {
     const H = {}; hourly.forEach(r => { H[Number(r.h)] = r; });
-    const mx = Math.max(1, ...hourly.map(r => Number(r.d30 || 0)));
-    let pkH = -1, pkV = 0, s0 = 0, s7 = 0, s30 = 0, tr = "";
-    hourly.forEach(r => { if (Number(r.d30 || 0) > pkV) { pkV = Number(r.d30); pkH = Number(r.h); } });
-    for (let h = 0; h < 24; h++) {
-      const r = H[h] || {}, a = Number(r.today || 0), b = Number(r.d7 || 0), c = Number(r.d30 || 0), p = Math.round(100 * c / mx);
-      s0 += a; s7 += b; s30 += c;
-      tr += '<tr' + (h === pkH ? ' style="color:#a8d400;font-weight:800"' : '') + '><td style="padding:5px 6px;opacity:.8">' + String(h).padStart(2, "0") + ':00</td><td style="text-align:right;padding:5px 6px">' + n(a) + '</td><td style="text-align:right;padding:5px 6px">' + n(b) + '</td><td style="text-align:right;padding:5px 8px;background:linear-gradient(90deg,#2a4a0d ' + p + '%,transparent ' + p + '%)">' + n(c) + '</td></tr>';
-    }
-    tr += '<tr style="border-top:1px solid #2a3a1a;font-weight:800"><td style="padding:7px 6px">Toplam</td><td style="text-align:right;padding:7px 6px">' + n(s0) + '</td><td style="text-align:right;padding:7px 6px">' + n(s7) + '</td><td style="text-align:right;padding:7px 8px">' + n(s30) + '</td></tr>';
-    hourHtml = '<h4 style="margin:16px 0 4px;font-size:14px">Saatlere göre ziyaret (TR saati)</h4><p style="font-size:12px;opacity:.6;margin:0 0 6px">' + (pkH >= 0 ? 'En yoğun saat: ' + String(pkH).padStart(2, "0") + ':00 (30 gün)' : 'Henüz veri yok') + '</p><table style="width:100%;border-collapse:collapse;font-size:13px"><thead><tr style="opacity:.6;font-size:12px"><th style="text-align:left;padding:4px 6px;font-weight:600">Saat</th><th style="text-align:right;padding:4px 6px;font-weight:600">Bugün</th><th style="text-align:right;padding:4px 6px;font-weight:600">7 gün</th><th style="text-align:right;padding:4px 8px;font-weight:600">30 gün</th></tr></thead><tbody>' + tr + '</tbody></table>';
+    const KEYS = { today: "Bugün", d7: "7 gün", d30: "30 gün" };
+    hrChart = (key) => {
+      const vals = []; for (let h = 0; h < 24; h++) vals.push(Number((H[h] || {})[key] || 0));
+      const mx = Math.max(1, ...vals), tot = vals.reduce((x, y) => x + y, 0);
+      const pk = tot ? vals.indexOf(Math.max(...vals)) : -1;
+      let bars = "", lbl = "";
+      for (let h = 0; h < 24; h++) {
+        const v = vals[h], ht = v ? Math.max(4, Math.round(100 * v / mx)) : 0;
+        bars += '<div title="' + String(h).padStart(2, "0") + ':00 → ' + n(v) + '" style="display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%"><span style="font-size:9px;margin-bottom:2px;line-height:1">' + (v && h === pk ? n(v) : "") + '</span><i style="display:block;width:100%;height:' + ht + '%;background:' + (h === pk ? '#a5f52a' : '#7ee000') + ';border-radius:3px 3px 0 0;opacity:' + (h === pk ? 1 : .7) + '"></i></div>';
+        lbl += '<span style="font-size:9px;opacity:.6;text-align:center">' + (h % 3 === 0 ? String(h).padStart(2, "0") : "") + '</span>';
+      }
+      return '<p style="font-size:12px;opacity:.7;margin:0 0 8px">Toplam: <b>' + n(tot) + '</b>' + (pk >= 0 ? ' · En yoğun saat: <b style="color:#a8d400">' + String(pk).padStart(2, "0") + ':00</b> (' + n(vals[pk]) + ')' : ' · Henüz veri yok') + '</p>'
+        + '<div style="display:grid;grid-template-columns:repeat(24,1fr);gap:2px;height:150px;align-items:end;border-bottom:1px solid #2a3a1a;padding-top:6px">' + bars + '</div>'
+        + '<div style="display:grid;grid-template-columns:repeat(24,1fr);gap:2px;margin-top:3px">' + lbl + '</div>';
+    };
+    const todayTR = new Date().toLocaleDateString("tr-TR", { timeZone: "Europe/Istanbul", day: "numeric", month: "long" });
+    hourHtml = '<h4 style="margin:16px 0 4px;font-size:14px">Saatlere göre ziyaret (TR saati)</h4>'
+      + '<p style="font-size:12px;opacity:.6;margin:0 0 8px">Bugün (' + todayTR + ') her gece 00:00\'da sıfırlanır, ertesi gün 00:00\'a kadar toplar.</p>'
+      + '<div style="display:flex;gap:6px;margin-bottom:10px">' + Object.keys(KEYS).map((k, i) => '<button data-hr="' + k + '" style="flex:1;padding:8px 0;border-radius:10px;border:1px solid #2a3a1a;font-weight:800;font-size:13px;background:' + (i ? '#141a14' : '#7ee000') + ';color:' + (i ? '#f2f5f2' : '#10200a') + '">' + KEYS[k] + '</button>').join("") + '</div>'
+      + '<div id="hrChart">' + hrChart("today") + '</div>';
   } else {
     hourHtml = '<h4 style="margin:16px 0 4px;font-size:14px">Saatlere göre ziyaret</h4><p style="font-size:13px;opacity:.7;margin:0">Saatlik veri alınamadı. saatlik_istatistik.sql dosyasını Supabase SQL Editor\'de bir kez çalıştır.</p>';
   }
@@ -2549,6 +2559,10 @@ document.getElementById("myStats").addEventListener("click", async () => {
     + '<h4 style="margin:16px 0 6px;font-size:14px">Son 14 gün (ziyaret / tekil)</h4>' + (rows || '<span style="font-size:13px;opacity:.6">Henüz veri yok</span>')
     + hourHtml + '<h4 style="margin:16px 0 6px;font-size:14px">Nereden geldiler (30 gün)</h4>' + refs + '<div style="position:sticky;bottom:-18px;background:#0d100d;margin:14px -18px -18px;padding:12px 18px"><button data-stclose style="width:100%;padding:13px;border-radius:12px;border:0;background:#7ee000;font-weight:800;font-size:15px">Kapat</button></div>');
   bindClose();
+  if (hrChart) box.querySelectorAll("[data-hr]").forEach(btn => { btn.onclick = () => {
+    box.querySelectorAll("[data-hr]").forEach(o => { const on = o === btn; o.style.background = on ? "#7ee000" : "#141a14"; o.style.color = on ? "#10200a" : "#f2f5f2"; });
+    box.querySelector("#hrChart").innerHTML = hrChart(btn.dataset.hr);
+  }; });
 });
 document.getElementById("myMods").addEventListener("click", () => { profileMenu.hidden = true; pickGame("Tümü"); ownerFilter = currentUid; ownerName = "Modlarım"; filterMods(); goTo("#mods"); });
 /* ===== TikTok / Instagram gibi uygulama içi tarayıcılar indirmeyi engeller: Chrome'a yönlendir ===== */
@@ -2668,7 +2682,7 @@ function modCard(m) {
   const gnum = String(m.game || "").replace(/\D/g, "") || "";
   return `<article class="mod-card" data-name="${esc((m.title || "").toLocaleLowerCase("tr"))}" data-category="${esc(m.category)}" data-platform="${esc(m.platform)}" data-game="${esc(m.game)}" data-id="${esc(m.id)}" data-brand="${esc(m.brand || "")}" data-owner="${esc(m.owner_id || "")}" data-featured="${m.featured ? 1 : 0}">
     <button class="k-close" type="button" aria-label="Kapat">←</button>
-    <div class="mod-image ${st[1]}"${imgs.length ? ` data-gallery="${esc(m.id)}"` : ""}>${cover}<span>${esc(m.game)} · ${esc(m.platform)}</span>${gnum ? `<b class="k-game">${esc(gnum)}</b>` : ""}${badge}${pendBadge}${(m.created_at && Date.now() - new Date(m.created_at) < 6048e5) ? '<em class="new-badge">🆕 Yeni</em>' : ""}${m.featured ? '<em class="pick-badge">👑 Haftanın Seçimi</em>' : ""}</div>
+    <div class="mod-image ${st[1]}"${imgs.length ? ` data-gallery="${esc(m.id)}"` : ""}>${cover}<span>${esc(m.game)} · ${esc(m.platform)}</span>${gnum ? `<b class="k-game g${esc(gnum)}">${esc(gnum)}</b>` : ""}${badge}${pendBadge}${(m.created_at && Date.now() - new Date(m.created_at) < 6048e5) ? '<em class="new-badge">🆕 Yeni</em>' : ""}${m.featured ? '<em class="pick-badge">👑 Haftanın Seçimi</em>' : ""}</div>
     <div class="mod-info"><p class="tag">${esc(m.category).toLocaleUpperCase("tr")} · ${esc(m.game)} · ${esc(m.platform).toLocaleUpperCase("tr")}${m.downloads ? " · ⬇ " + m.downloads : ""}</p>
     <h3>${esc(m.title)}</h3><span class="k-dl">⬇ ${Number(m.downloads || 0).toLocaleString("tr-TR")}</span><span class="k-time">${esc(timeAgoTr(m.created_at))}</span><p class="desc">${esc(m.description)}</p>
     <div class="mod-meta"><div class="stars" data-r="${esc(m.id)}"></div>${PN[m.owner_id] ? `<button class="by" data-uid="${esc(m.owner_id)}">${AV[m.owner_id] ? `<img class="by-av" src="${esc(AV[m.owner_id])}" alt="">` : "👤 "}${esc(PN[m.owner_id])}</button>` : ""}</div>
@@ -3528,6 +3542,9 @@ LEGAL.guide = ["Android Kurulum Rehberi", `
 body.k-lock{overflow:hidden}
 .k-close,.k-ad-wrap{display:none}
 .k-game{display:none}
+.mod-grid .mod-card:not(.open) .k-game.g26,.k-timg .k-tg.g26{background:#7ee000;color:#10200a}
+.mod-grid .mod-card:not(.open) .k-game.g23,.k-timg .k-tg.g23{background:#1d7fd1;color:#fff}
+.mod-grid .mod-card:not(.open) .k-game.g20,.k-timg .k-tg.g20{background:#f2c200;color:#2a2000}
 
 /* kapalı kart: sadece büyük fotoğraf + üstünde bilgi */
 .mod-grid .mod-card:not(.open){position:relative;aspect-ratio:1/.54;border-radius:22px;overflow:hidden;cursor:pointer;border:1px solid #2c3830;background:#0e130f}
@@ -3635,7 +3652,7 @@ body.k-lock{overflow:hidden}
       var im = document.createElement("div"); im.className = "k-timg";
       var src = c.querySelector(".mod-image img");
       if (src) { var i2 = document.createElement("img"); i2.src = src.getAttribute("src"); i2.alt = ""; i2.loading = "lazy"; im.appendChild(i2); }
-      var g = c.querySelector(".k-game"); if (g) { var gb = document.createElement("b"); gb.className = "k-tg"; gb.textContent = g.textContent; im.appendChild(gb); }
+      var g = c.querySelector(".k-game"); if (g) { var gb = document.createElement("b"); gb.className = "k-tg g" + g.textContent.trim(); gb.textContent = g.textContent; im.appendChild(gb); }
       var tt = document.createElement("div"); tt.className = "k-tt"; tt.textContent = (c.querySelector(".mod-info h3") || {}).textContent || "";
       var tm = document.createElement("div"); tm.className = "k-tm"; tm.textContent = (c.querySelector(".k-dl") || {}).textContent || "";
       t.appendChild(im); t.appendChild(tt); t.appendChild(tm); tiles.appendChild(t);
