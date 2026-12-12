@@ -3145,7 +3145,15 @@ upModeEl.addEventListener("change", () => {
   if (link) { upBlocked = false; detectedBrand = null; document.getElementById("gameAuto").textContent = ""; setUpReqBox(false); }
   else if (upFileEl.files[0]) upFileEl.dispatchEvent(new Event("change"));
 });
-openUpload.addEventListener("click", () => { profileMenu.hidden = true; if (!PN[currentUid]) { openUsername(true); return; } upMsg.textContent = ""; uploadModal.hidden = false; });
+/* Google/uygulama içi küçük pencere (Custom Tab) dosya seçici açılınca kapanıp kullanıcıyı atıyor: önce Chrome'da açmayı öner */
+const FS_FROM_APP = (() => { try { if (/^android-app:\/\//i.test(document.referrer || "")) sessionStorage.setItem("fs_app_ref", "1"); return sessionStorage.getItem("fs_app_ref") === "1"; } catch (_) { return /^android-app:\/\//i.test(document.referrer || ""); } })();
+openUpload.addEventListener("click", () => {
+  if (FS_FROM_APP && /android/i.test(navigator.userAgent) && !sessionStorage.getItem("fs_app_ok")) {
+    profileMenu.hidden = true;
+    if (confirm("Bu pencere (Google'dan açıldı) dosya seçerken kapanıp seni siteden atabiliyor.\n\nMod yüklemek için siteyi Chrome'da açalım mı?")) { fsOpenChrome(); return; }
+    try { sessionStorage.setItem("fs_app_ok", "1"); } catch (_) {}
+  }
+  profileMenu.hidden = true; if (!PN[currentUid]) { openUsername(true); return; } upMsg.textContent = ""; uploadModal.hidden = false; });
 document.getElementById("closeUpload").addEventListener("click", () => { uploadModal.hidden = true; });
 async function resizeImage(file, max = 1000) {
   try {
