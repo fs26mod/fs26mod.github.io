@@ -5294,11 +5294,21 @@ body .mod-grid .mod-card.open .mod-image[data-gallery]>img{position:static;displ
 #fsMsg .m.warn{border-color:#ff9a3c;background:#241a0e}
 #fsMsg .m small{display:block;color:#98a39a;margin-bottom:4px}
 #fsMsg .m p{margin:0;white-space:pre-wrap;word-break:break-word}
+#fsMsg .ph{display:block;padding:10px;border:1px dashed #3a5a2a;border-radius:12px;color:#a8d400;font-weight:700;text-align:center;cursor:pointer}
+#fsMsg .pv,#fsMsg .im{display:flex;flex-wrap:wrap;gap:8px}
+#fsMsg .im{margin-top:8px}
+#fsMsg .im img{width:calc(50% - 4px);max-height:160px;object-fit:cover;border-radius:10px;border:1px solid #2c3830;cursor:zoom-in}
+#fsMsg .t{position:relative;width:76px;height:76px}
+#fsMsg .t img{width:100%;height:100%;object-fit:cover;border-radius:10px}
+#fsMsg .t button{position:absolute;top:-6px;right:-6px;width:22px;height:22px;border-radius:50%;border:0;background:#c0392b;color:#fff;padding:0;cursor:pointer}
+#fsLb{position:fixed;inset:0;z-index:100006;background:rgba(0,0,0,.94);display:none;align-items:center;justify-content:center}
+#fsLb.open{display:flex}#fsLb img{max-width:100%;max-height:100%}
 #fsMsg .em{color:#7c877e;text-align:center;padding:18px 0}
 #fsMsg .er{color:#ff9a9a;white-space:pre-wrap;font-size:13px}
 #myInbox .bd{display:inline-block;min-width:20px;padding:1px 6px;margin-left:8px;border-radius:99px;background:#e53935;color:#fff;font-size:12px;font-weight:800;text-align:center}
 </style>
 <div id="fsMsg"><div class="mb"></div></div>
+<div id="fsLb"><img alt=""></div>
 <script>
 (function () {
   var box = document.getElementById("fsMsg"), mb = box.querySelector(".mb");
@@ -5306,6 +5316,9 @@ body .mod-grid .mod-card.open .mod-image[data-gallery]>img{position:static;displ
   function e2(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
   function closeBox() { box.classList.remove("open"); }
   box.addEventListener("click", function (e) { if (e.target === box) closeBox(); });
+  var lb = document.getElementById("fsLb");
+  lb.addEventListener("click", function () { lb.classList.remove("open"); });
+  box.addEventListener("click", function (e) { if (e.target.matches(".im img")) { lb.querySelector("img").src = e.target.src; lb.classList.add("open"); } });
   function ago(t) { try { return new Date(t).toLocaleString("tr-TR", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }); } catch (_) { return ""; } }
   function errText(r) { var m = (r.error.message || "") + " " + (r.error.code || ""); return /does not exist|schema cache|42P01|PGRST205/i.test(m) ? SQL : /row-level security|permission|42501/i.test(m) ? "Bu işlem için izin yok." : (r.error.message || "Hata"); }
 
@@ -5313,15 +5326,42 @@ body .mod-grid .mod-card.open .mod-image[data-gallery]>img{position:static;displ
   window.fsMsgTo = function (uid, name, kind) {
     if (!isAdmin) return;
     kind = kind === "warning" ? "warning" : "message";
-    mb.innerHTML = '<h3>' + (kind === "warning" ? "⚠️ " + e2(name) + " kullanıcısını uyar" : "✉️ " + e2(name) + " kullanıcısına mesaj") + '</h3><textarea maxlength="1000" placeholder="Mesajın..."></textarea><div class="er"></div><div class="row"><button class="ok" type="button">Gönder</button><button class="no" type="button">Vazgeç</button></div>';
-    var ta = mb.querySelector("textarea"), er = mb.querySelector(".er"), ok = mb.querySelector(".ok");
+    mb.innerHTML = '<h3>' + (kind === "warning" ? "⚠️ " + e2(name) + " kullanıcısını uyar" : "✉️ " + e2(name) + " kullanıcısına mesaj") + '</h3><textarea maxlength="1000" placeholder="Mesajın..."></textarea><label class="ph"><input type="file" accept="image/*" multiple hidden><span>📷 Fotoğraf ekle (en fazla 4)</span></label><div class="pv"></div><div class="er"></div><div class="row"><button class="ok" type="button">Gönder</button><button class="no" type="button">Vazgeç</button></div>';
+    var ta = mb.querySelector("textarea"), er = mb.querySelector(".er"), ok = mb.querySelector(".ok"), fi = mb.querySelector("input[type=file]"), pv = mb.querySelector(".pv"), files = [];
     mb.querySelector(".no").onclick = closeBox;
+    function render() {
+      pv.innerHTML = "";
+      files.forEach(function (f, i) {
+        var d = document.createElement("div"); d.className = "t";
+        var im = document.createElement("img"); im.src = URL.createObjectURL(f);
+        var x = document.createElement("button"); x.type = "button"; x.textContent = "✕"; x.onclick = function () { files.splice(i, 1); render(); };
+        d.appendChild(im); d.appendChild(x); pv.appendChild(d);
+      });
+    }
+    fi.onchange = function () {
+      files = files.concat([].slice.call(fi.files).filter(function (f) { return /^image\//.test(f.type); })).slice(0, 4);
+      fi.value = ""; render();
+    };
     ok.onclick = async function () {
-      var v = ta.value.trim(); if (!v) return;
+      var v = ta.value.trim(); if (!v && !files.length) return;
+      if (!v) v = "📷 Fotoğraf";
       ok.disabled = true; er.textContent = "";
-      var r = await supabaseClient.from("admin_messages").insert({ to_user: uid, body: v, kind: kind });
+      var urls = [];
+      try {
+        for (var i = 0; i < files.length; i++) {
+          er.textContent = "Fotoğraf yükleniyor " + (i + 1) + "/" + files.length + "...";
+          var blob = typeof resizeImage === "function" ? await resizeImage(files[i], 1200) : files[i];
+          var path = currentUid + "/msg/" + Date.now() + "_" + Math.random().toString(36).slice(2, 10) + ".jpg";
+          var up = await supabaseClient.storage.from("mods").upload(path, blob, { contentType: "image/jpeg" });
+          if (up.error) throw up.error;
+          urls.push(supabaseClient.storage.from("mods").getPublicUrl(path).data.publicUrl);
+        }
+      } catch (e) { ok.disabled = false; er.textContent = "Fotoğraf yüklenemedi: " + (e.message || e); return; }
+      er.textContent = "";
+      var row = { to_user: uid, body: v, kind: kind }; if (urls.length) row.images = urls;
+      var r = await supabaseClient.from("admin_messages").insert(row);
       ok.disabled = false;
-      if (r.error) { er.textContent = errText(r); return; }
+      if (r.error) { er.textContent = /images/i.test(r.error.message || "") ? "Fotoğraf için veritabanında images sütunu yok. supabase_messages.sql dosyasını tekrar çalıştır." : errText(r); return; }
       mb.innerHTML = '<h3>✅ Gönderildi</h3><div class="row"><button class="ok" type="button">Tamam</button></div>';
       mb.querySelector(".ok").onclick = closeBox;
     };
@@ -5353,7 +5393,7 @@ body .mod-grid .mod-card.open .mod-image[data-gallery]>img{position:static;displ
     if (r.error) { mb.innerHTML = '<h3>📬 Mesajlar</h3><div class="er">' + e2(errText(r)) + '</div><div class="row"><button class="no" type="button">Kapat</button></div>'; mb.querySelector(".no").onclick = closeBox; return; }
     var rows = r.data || [], ids = rows.filter(function (m) { return !m.read; }).map(function (m) { return m.id; });
     mb.innerHTML = '<h3>📬 Mesajlar</h3>' + (rows.length ? rows.map(function (m) {
-      return '<div class="m' + (m.read ? "" : " new") + (m.kind === "warning" ? " warn" : "") + '"><small>' + (m.kind === "warning" ? "⚠️ Uyarı" : "Yönetici") + ' · ' + e2(ago(m.created_at)) + '</small><p>' + e2(m.body) + "</p></div>";
+      return '<div class="m' + (m.read ? "" : " new") + (m.kind === "warning" ? " warn" : "") + '"><small>' + (m.kind === "warning" ? "⚠️ Uyarı" : "Yönetici") + ' · ' + e2(ago(m.created_at)) + '</small><p>' + e2(m.body) + "</p>" + ((m.images || []).filter(function (u) { return /^https:\/\//.test(u); }).length ? '<div class="im">' + m.images.filter(function (u) { return /^https:\/\//.test(u); }).map(function (u) { return '<img src="' + e2(u) + '" alt="" loading="lazy">'; }).join("") + "</div>" : "") + "</div>";
     }).join("") : '<div class="em">Henüz mesajın yok.</div>') + '<div class="row"><button class="no" type="button">Kapat</button></div>';
     mb.querySelector(".no").onclick = closeBox;
     if (ids.length) { await supabaseClient.from("admin_messages").update({ read: true }).in("id", ids); unread = 0; badge(); }
