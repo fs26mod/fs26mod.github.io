@@ -5191,6 +5191,7 @@ body .mod-grid .mod-card.open .mod-image[data-gallery]>img{position:static;displ
     } else {
       var on = !!currentUid && followers.indexOf(currentUid) > -1;
       var fb = document.createElement("button"); fb.type = "button"; fb.textContent = on ? "✓ Takipte" : "➕ Takip et"; fb.className = on ? "on" : ""; fb.onclick = toggleFollow; act.appendChild(fb);
+      if (isAdmin && window.fsAdminButtons) window.fsAdminButtons(uid, name, act);
     }
     $(".pf-grid").innerHTML = list.length ? list.map(function (m) {
       var img = m.image_url || (m.images && m.images[0]) || "";
@@ -5274,6 +5275,148 @@ body .mod-grid .mod-card.open .mod-image[data-gallery]>img{position:static;displ
     pb.onclick = function () { var pm = document.getElementById("profileMenu"); if (pm) pm.hidden = true; if (currentUid) setTimeout(function () { open(currentUid); }, 200); };
     mm.parentNode.insertBefore(pb, mm);
   }
+})();
+</script>
+
+<!-- ===== YÖNETİCİDEN MOD PAYLAŞANLARA MESAJ (sadece admin gönderir) ===== -->
+<style>
+#fsMsg{position:fixed;inset:0;z-index:100004;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.85);padding:14px}
+#fsMsg.open{display:flex}
+#fsMsg,#fsMsg *{box-sizing:border-box}
+#fsMsg .mb{width:min(100%,460px);max-height:86vh;overflow:auto;background:#171d19;border:1px solid #2c3830;border-radius:18px;padding:18px;color:#f3f7f2;display:grid;gap:10px}
+#fsMsg h3{margin:0;font-size:19px}
+#fsMsg textarea{width:100%;min-height:120px;border-radius:12px;border:1px solid #2c3830;background:#111611;color:#f3f7f2;padding:10px;font:inherit}
+#fsMsg .row{display:flex;gap:8px}
+#fsMsg .row button,#fsMsg .x{padding:12px;border-radius:12px;border:0;font-weight:800;cursor:pointer;flex:1}
+#fsMsg .ok{background:#7ee000;color:#10170b}#fsMsg .no{background:#1d261d;color:#fff}
+#fsMsg .m{background:#111611;border:1px solid #2c3830;border-radius:12px;padding:10px 12px}
+#fsMsg .m.new{border-color:#7ee000}
+#fsMsg .m.warn{border-color:#ff9a3c;background:#241a0e}
+#fsMsg .m small{display:block;color:#98a39a;margin-bottom:4px}
+#fsMsg .m p{margin:0;white-space:pre-wrap;word-break:break-word}
+#fsMsg .em{color:#7c877e;text-align:center;padding:18px 0}
+#fsMsg .er{color:#ff9a9a;white-space:pre-wrap;font-size:13px}
+#myInbox .bd{display:inline-block;min-width:20px;padding:1px 6px;margin-left:8px;border-radius:99px;background:#e53935;color:#fff;font-size:12px;font-weight:800;text-align:center}
+</style>
+<div id="fsMsg"><div class="mb"></div></div>
+<script>
+(function () {
+  var box = document.getElementById("fsMsg"), mb = box.querySelector(".mb");
+  var SQL = "Mesaj sistemi için Supabase > SQL Editor'da supabase_messages.sql içindeki komutu bir kez çalıştır (mesajlar tablosu yok).";
+  function e2(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  function closeBox() { box.classList.remove("open"); }
+  box.addEventListener("click", function (e) { if (e.target === box) closeBox(); });
+  function ago(t) { try { return new Date(t).toLocaleString("tr-TR", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }); } catch (_) { return ""; } }
+  function errText(r) { var m = (r.error.message || "") + " " + (r.error.code || ""); return /does not exist|schema cache|42P01|PGRST205/i.test(m) ? SQL : /row-level security|permission|42501/i.test(m) ? "Bu işlem için izin yok." : (r.error.message || "Hata"); }
+
+  /* admin -> kullanıcı */
+  window.fsMsgTo = function (uid, name, kind) {
+    if (!isAdmin) return;
+    kind = kind === "warning" ? "warning" : "message";
+    mb.innerHTML = '<h3>' + (kind === "warning" ? "⚠️ " + e2(name) + " kullanıcısını uyar" : "✉️ " + e2(name) + " kullanıcısına mesaj") + '</h3><textarea maxlength="1000" placeholder="Mesajın..."></textarea><div class="er"></div><div class="row"><button class="ok" type="button">Gönder</button><button class="no" type="button">Vazgeç</button></div>';
+    var ta = mb.querySelector("textarea"), er = mb.querySelector(".er"), ok = mb.querySelector(".ok");
+    mb.querySelector(".no").onclick = closeBox;
+    ok.onclick = async function () {
+      var v = ta.value.trim(); if (!v) return;
+      ok.disabled = true; er.textContent = "";
+      var r = await supabaseClient.from("admin_messages").insert({ to_user: uid, body: v, kind: kind });
+      ok.disabled = false;
+      if (r.error) { er.textContent = errText(r); return; }
+      mb.innerHTML = '<h3>✅ Gönderildi</h3><div class="row"><button class="ok" type="button">Tamam</button></div>';
+      mb.querySelector(".ok").onclick = closeBox;
+    };
+    box.classList.add("open"); setTimeout(function () { ta.focus(); }, 50);
+  };
+
+  /* kullanıcı: gelen kutusu */
+  var unread = 0;
+  function badge() {
+    var b = document.getElementById("myInbox"); if (!b) return;
+    b.querySelector(".bd") && b.querySelector(".bd").remove();
+    if (unread) b.insertAdjacentHTML("beforeend", '<span class="bd">' + unread + "</span>");
+  }
+  async function check(first) {
+    if (!currentUid || !supabaseClient) { unread = 0; badge(); return; }
+    var r = await supabaseClient.from("admin_messages").select("id,kind").eq("to_user", currentUid).eq("read", false);
+    if (r.error) return;
+    var rows = r.data || [], n = rows.length;
+    if (first && rows.some(function (m) { return m.kind === "warning"; })) { unread = n; badge(); inbox(); return; }   // uyarı varsa otomatik aç
+    if (first && n > unread) toast("📬 Yöneticiden " + n + " yeni mesajın var.");
+    unread = n; badge();
+  }
+  function toast(t) { var el = document.getElementById("fsProfToast"); if (!el) return; el.textContent = t; el.style.display = "block"; clearTimeout(toast.t); toast.t = setTimeout(function () { el.style.display = "none"; }, 4500); }
+  async function inbox() {
+    var pm = document.getElementById("profileMenu"); if (pm) pm.hidden = true;
+    mb.innerHTML = '<h3>📬 Mesajlar</h3><div class="em">Yükleniyor...</div>';
+    box.classList.add("open");
+    var r = await supabaseClient.from("admin_messages").select("*").eq("to_user", currentUid).order("created_at", { ascending: false }).limit(50);
+    if (r.error) { mb.innerHTML = '<h3>📬 Mesajlar</h3><div class="er">' + e2(errText(r)) + '</div><div class="row"><button class="no" type="button">Kapat</button></div>'; mb.querySelector(".no").onclick = closeBox; return; }
+    var rows = r.data || [], ids = rows.filter(function (m) { return !m.read; }).map(function (m) { return m.id; });
+    mb.innerHTML = '<h3>📬 Mesajlar</h3>' + (rows.length ? rows.map(function (m) {
+      return '<div class="m' + (m.read ? "" : " new") + (m.kind === "warning" ? " warn" : "") + '"><small>' + (m.kind === "warning" ? "⚠️ Uyarı" : "Yönetici") + ' · ' + e2(ago(m.created_at)) + '</small><p>' + e2(m.body) + "</p></div>";
+    }).join("") : '<div class="em">Henüz mesajın yok.</div>') + '<div class="row"><button class="no" type="button">Kapat</button></div>';
+    mb.querySelector(".no").onclick = closeBox;
+    if (ids.length) { await supabaseClient.from("admin_messages").update({ read: true }).in("id", ids); unread = 0; badge(); }
+  }
+  /* ===== mod paylaşım engeli (giriş serbest, sadece mod yükleme kapanır) ===== */
+  var BAN = {}, MYBAN = null, banFetched = {};
+  function banText(reason) { return "Mod paylaşımın yönetici tarafından kapatıldı." + (reason ? "\n\nSebep: " + reason : "") + "\n\nSiteyi kullanmaya, mod indirmeye ve yorum yapmaya devam edebilirsin."; }
+  window.fsAdminButtons = function (uid, name, act) {
+    var m = document.createElement("button"); m.type = "button"; m.className = "alt"; m.textContent = "✉️ Mesaj gönder"; m.onclick = function () { window.fsMsgTo(uid, name, "message"); }; act.appendChild(m);
+    var w = document.createElement("button"); w.type = "button"; w.className = "alt"; w.textContent = "⚠️ Uyar"; w.onclick = function () { window.fsMsgTo(uid, name, "warning"); }; act.appendChild(w);
+    var b = document.createElement("button"); b.type = "button"; b.className = "alt"; act.appendChild(b);
+    function paintBan() { b.textContent = BAN[uid] ? "✅ Paylaşım engelini kaldır" : "🚫 Mod paylaşımını engelle"; }
+    paintBan();
+    if (!banFetched[uid]) {
+      banFetched[uid] = 1;
+      supabaseClient.from("upload_bans").select("user_id").eq("user_id", uid).maybeSingle().then(function (r) { if (!r.error) { BAN[uid] = !!r.data; paintBan(); } });
+    }
+    b.onclick = function () { BAN[uid] ? unban(uid, name, paintBan) : banDlg(uid, name, paintBan); };
+  };
+  function banDlg(uid, name, done) {
+    mb.innerHTML = '<h3>🚫 ' + e2(name) + ' mod paylaşamasın</h3><p style="margin:0;color:#98a39a;font-size:14px">Giriş yapabilir, sadece mod yükleyemez. Sebep kullanıcıya mesaj olarak gider.</p><textarea maxlength="300" placeholder="Sebep (örn. bozuk/hatalı mod paylaşımı)"></textarea><div class="er"></div><div class="row"><button class="ok" type="button">Engelle</button><button class="no" type="button">Vazgeç</button></div>';
+    var ta = mb.querySelector("textarea"), er = mb.querySelector(".er"), ok = mb.querySelector(".ok");
+    mb.querySelector(".no").onclick = closeBox;
+    ok.onclick = async function () {
+      ok.disabled = true; er.textContent = ""; var why = ta.value.trim();
+      var r = await supabaseClient.from("upload_bans").upsert({ user_id: uid, reason: why || null }, { onConflict: "user_id" });
+      if (r.error) { ok.disabled = false; er.textContent = errText(r); return; }
+      BAN[uid] = true; done();
+      await supabaseClient.from("admin_messages").insert({ to_user: uid, kind: "warning", body: banText(why) });
+      mb.innerHTML = '<h3>✅ Engellendi</h3><div class="row"><button class="ok" type="button">Tamam</button></div>'; mb.querySelector(".ok").onclick = closeBox;
+    };
+    box.classList.add("open");
+  }
+  async function unban(uid, name, done) {
+    if (!confirm(name + " kullanıcısının mod paylaşım engeli kaldırılsın mı?")) return;
+    var r = await supabaseClient.from("upload_bans").delete().eq("user_id", uid);
+    if (r.error) { alert(errText(r)); return; }
+    BAN[uid] = false; done();
+    await supabaseClient.from("admin_messages").insert({ to_user: uid, kind: "message", body: "Mod paylaşım engelin kaldırıldı. Tekrar mod paylaşabilirsin." });
+    toast("Engel kaldırıldı.");
+  }
+  async function loadMyBan() {
+    MYBAN = null;
+    if (!currentUid || !supabaseClient) return;
+    var r = await supabaseClient.from("upload_bans").select("reason").eq("user_id", currentUid).maybeSingle();
+    if (!r.error && r.data) MYBAN = r.data;
+  }
+  document.addEventListener("click", function (e) {
+    var t = e.target.closest && e.target.closest("#openUpload");
+    if (!t || !MYBAN) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    var pm = document.getElementById("profileMenu"); if (pm) pm.hidden = true;
+    mb.innerHTML = '<h3>🚫 Mod paylaşımı kapalı</h3><p style="margin:0;white-space:pre-wrap">' + e2(banText(MYBAN.reason)) + '</p><div class="row"><button class="no" type="button">Kapat</button></div>';
+    mb.querySelector(".no").onclick = closeBox; box.classList.add("open");
+  }, true);
+  var mm = document.getElementById("myMods");
+  if (mm && !document.getElementById("myInbox")) {
+    var b = document.createElement("button"); b.id = "myInbox"; b.type = "button"; b.className = mm.className; b.innerHTML = "<i>📬</i>Mesajlar";
+    b.onclick = inbox; mm.parentNode.insertBefore(b, mm);
+  }
+  var last = null;
+  setInterval(function () { if (currentUid !== last) { last = currentUid; check(true); loadMyBan(); } }, 1500);
+  setInterval(function () { if (!document.hidden) check(false); }, 60000);
 })();
 </script>
 </body></html>
