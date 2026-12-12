@@ -5109,7 +5109,7 @@ body .mod-grid .mod-card.open .mod-image[data-gallery]>img{position:static;displ
 #xMyFol,#myMods,#myPending,#changeName,#changeAvatar,#removeAvatar,#logoutBtn,#profileMenu .sheet hr:nth-of-type(2),#profileMenu .sheet hr:nth-of-type(3){display:none!important}
 #fsProf .pf-edit{display:none;gap:8px;margin:0 0 16px}
 #fsProf .pf-edit.open{display:grid}
-#fsProf .pf-edit textarea{width:100%;min-height:90px;resize:vertical;border-radius:12px;border:1px solid #2c3830;background:#111611;color:#f3f7f2;padding:10px;font:inherit;box-sizing:border-box}
+#fsProf .pf-edit textarea{width:100%;min-height:140px;resize:vertical;border-radius:12px;border:1px solid #2c3830;background:#111611;color:#f3f7f2;padding:10px;font:inherit;box-sizing:border-box}
 #fsProf .pf-edit small{color:#98a39a}
 #fsProf .pf-edit .row{display:flex;gap:8px}
 #fsProf .pf-edit .row button{flex:1;padding:11px;border-radius:12px;border:0;font-weight:800;cursor:pointer}
@@ -5132,7 +5132,7 @@ body .mod-grid .mod-card.open .mod-image[data-gallery]>img{position:static;displ
   <p class="pf-name"></p>
   <p class="pf-bio"></p>
   <div class="pf-act"></div>
-  <div class="pf-edit"><textarea maxlength="150" placeholder="Kendini kısaca tanıt (en fazla 150 karakter)"></textarea><small></small>
+  <div class="pf-edit"><textarea maxlength="1000" placeholder="Kendini kısaca tanıt (en fazla 1000 karakter)"></textarea><small></small>
     <div class="row"><button type="button" class="pf-save">Kaydet</button><button type="button" class="pf-cancel">Vazgeç</button></div></div>
   <h4>Paylaştığı modlar</h4>
   <div class="pf-grid"></div>
@@ -5250,12 +5250,12 @@ body .mod-grid .mod-card.open .mod-image[data-gallery]>img{position:static;displ
     var box = $(".pf-edit"), ta = box.querySelector("textarea");
     ta.value = BIO[cur] || ""; box.classList.add("open"); upd(); ta.focus();
   }
-  function upd() { var ta = $(".pf-edit textarea"); $(".pf-edit small").textContent = ta.value.length + " / 150"; }
+  function upd() { var ta = $(".pf-edit textarea"); $(".pf-edit small").textContent = ta.value.length + " / 1000"; }
   $(".pf-edit textarea").addEventListener("input", upd);
   $(".pf-cancel").addEventListener("click", function () { $(".pf-edit").classList.remove("open"); });
   $(".pf-save").addEventListener("click", async function () {
     if (!isMe(cur)) return;
-    var v = $(".pf-edit textarea").value.trim().slice(0, 150), btn = this; btn.disabled = true;
+    var v = $(".pf-edit textarea").value.trim().slice(0, 1000), btn = this; btn.disabled = true;
     try {
       var r = await supabaseClient.from("site_users").update({ bio: v }).eq("user_id", currentUid).select();
       if (r.error) throw new Error(/bio/i.test(r.error.message || "") ? SQL_BIO : r.error.message);
