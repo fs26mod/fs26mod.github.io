@@ -2969,11 +2969,39 @@ function guessFromDesc(raw) {
   if (v <= 85) return "FS22";
   return "FS25";
 }
+/* Zip'i belleğe komple yüklemeden okur: sadece dizin + istenen küçük dosyalar (file.slice).
+   JSZip.loadAsync(file) tüm zip'i RAM'e alıyordu; telefonda büyük modda sekme çöküp siteden atıyordu. */
+async function lazyZip(file) {
+  const size = file.size, tailLen = Math.min(size, 65557 + 22);
+  const tail = new DataView(await file.slice(size - tailLen, size).arrayBuffer());
+  let p = -1; for (let i = tailLen - 22; i >= 0; i--) if (tail.getUint32(i, true) === 0x06054b50) { p = i; break; }
+  if (p < 0) throw new Error("zip değil");
+  const cdSize = tail.getUint32(p + 12, true), cdOff = tail.getUint32(p + 16, true);
+  if (cdOff === 0xFFFFFFFF || cdSize > 64 * 1048576) throw new Error("zip64/büyük dizin");
+  const cd = new Uint8Array(await file.slice(cdOff, cdOff + cdSize).arrayBuffer()), dv = new DataView(cd.buffer), dec = new TextDecoder();
+  const entries = []; let q = 0;
+  while (q + 46 <= cd.length && dv.getUint32(q, true) === 0x02014b50) {
+    const nl = dv.getUint16(q + 28, true), el = dv.getUint16(q + 30, true), cl = dv.getUint16(q + 32, true);
+    const e = { name: dec.decode(cd.subarray(q + 46, q + 46 + nl)), flags: dv.getUint16(q + 8, true), method: dv.getUint16(q + 10, true), comp: dv.getUint32(q + 20, true), off: dv.getUint32(q + 42, true) };
+    e.async = async () => {
+      if ((e.flags & 1) || e.comp > 8 * 1048576) throw new Error("okunamadı");
+      const lh = new DataView(await file.slice(e.off, e.off + 30).arrayBuffer());
+      const st = e.off + 30 + lh.getUint16(26, true) + lh.getUint16(28, true), blob = file.slice(st, st + e.comp);
+      if (e.method === 0) return await blob.text();
+      if (e.method !== 8 || typeof DecompressionStream === "undefined") throw new Error("desteklenmiyor");
+      return await new Response(blob.stream().pipeThrough(new DecompressionStream("deflate-raw"))).text();
+    };
+    entries.push(e); q += 46 + nl + el + cl;
+  }
+  return { file: (a) => a instanceof RegExp ? entries.filter(e => a.test(e.name)) : (entries.find(e => e.name === a) || null) };
+}
 async function detectCategory(file) {
   detectedGame = null; detectedGuess = null; detectedBrand = null; detectedTitle = ""; detectedDesc = ""; detectedDescLang = ""; detectedReq = "";
-  if (window.JSZip && file.size < 400 * 1024 * 1024) {
+  {
     try {
-      const zip = await JSZip.loadAsync(file);
+      let zip;
+      try { zip = await lazyZip(file); }
+      catch (_) { if (window.JSZip && file.size < 40 * 1024 * 1024) zip = await JSZip.loadAsync(file); else throw _; }
       const md = zip.file(/(^|\/)modDesc\.xml$/i)[0];
       if (md) {
         const parse = s => new DOMParser().parseFromString(s, "text/xml");
