@@ -5101,9 +5101,12 @@ body .mod-grid .mod-card.open .mod-image[data-gallery]>img{position:static;displ
 #fsProf .pf-name{font-size:19px;font-weight:800;margin:0 0 4px}
 #fsProf .pf-bio{white-space:pre-wrap;word-break:break-word;font-size:15px;line-height:1.45;color:#dfe8d9;margin:0 0 14px}
 #fsProf .pf-bio.empty{color:#7c877e;font-style:italic}
-#fsProf .pf-act{display:flex;gap:10px;margin:0 0 20px}
-#fsProf .pf-act button{flex:1;padding:12px;border-radius:12px;border:1px solid #3a5a2a;background:#7d9000;color:#fff;font-weight:800;font-size:15px;cursor:pointer}
+#fsProf .pf-act{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 20px}
+#fsProf .pf-act button{flex:1 1 calc(50% - 5px);padding:12px;border-radius:12px;border:1px solid #3a5a2a;background:#7d9000;color:#fff;font-weight:800;font-size:15px;cursor:pointer}
 #fsProf .pf-act button.on,#fsProf .pf-act button.alt{background:#1d261d;color:#a8d400}
+#fsProf .pf-act button.danger{flex:1 1 100%;background:#1d1212;color:#ff9a9a;border-color:#5a2a2a}
+#fsProf .pf-stats .tap{cursor:pointer}
+#xMyFol,#myMods,#myPending,#changeName,#changeAvatar,#removeAvatar,#logoutBtn,#profileMenu .sheet hr:nth-of-type(2),#profileMenu .sheet hr:nth-of-type(3){display:none!important}
 #fsProf .pf-edit{display:none;gap:8px;margin:0 0 16px}
 #fsProf .pf-edit.open{display:grid}
 #fsProf .pf-edit textarea{width:100%;min-height:90px;resize:vertical;border-radius:12px;border:1px solid #2c3830;background:#111611;color:#f3f7f2;padding:10px;font:inherit;box-sizing:border-box}
@@ -5125,7 +5128,7 @@ body .mod-grid .mod-card.open .mod-image[data-gallery]>img{position:static;displ
 <div id="fsProf" aria-hidden="true"><div class="pf-wrap">
   <div class="pf-top"><button class="pf-back" type="button" aria-label="Geri">←</button><b>Profil</b></div>
   <div class="pf-head"><div class="pf-av"></div>
-    <div class="pf-stats"><div><b data-s="mods">0</b><span>Mod</span></div><div><b data-s="fol">–</b><span>Takipçi</span></div><div><b data-s="dl">0</b><span>İndirme</span></div></div></div>
+    <div class="pf-stats"><div><b data-s="mods">0</b><span>Mod</span></div><div class="fol-stat"><b data-s="fol">–</b><span>Takipçi</span></div><div><b data-s="dl">0</b><span>İndirme</span></div></div></div>
   <p class="pf-name"></p>
   <p class="pf-bio"></p>
   <div class="pf-act"></div>
@@ -5158,6 +5161,15 @@ body .mod-grid .mod-card.open .mod-image[data-gallery]>img{position:static;displ
     root.classList.remove("open"); root.setAttribute("aria-hidden", "true");
     if (!fromPop && history.state && history.state.fsProf) history.back();
   }
+  function runAfterClose(fn) {
+    if (history.state && history.state.fsProf) { pending = fn; history.back(); }
+    else { close(true); fn(); }
+  }
+  var avTimer = 0;
+  function watchAv() {
+    clearInterval(avTimer); var before = AV[currentUid] || "", n = 0;
+    avTimer = setInterval(function () { n++; if ((AV[currentUid] || "") !== before || n > 20) { clearInterval(avTimer); if (cur) paintTop(); } }, 1000);
+  }
   window.fsOpenProfile = open;
   window.addEventListener("popstate", function () {
     if (!root.classList.contains("open")) return;
@@ -5166,6 +5178,10 @@ body .mod-grid .mod-card.open .mod-image[data-gallery]>img{position:static;displ
   });
   document.addEventListener("keydown", function (e) { if (e.key === "Escape") close(); });
   $(".pf-back").addEventListener("click", function () { close(); });
+  $(".fol-stat").addEventListener("click", function () {
+    if (!isMe(cur)) return;
+    runAfterClose(function () { var c = document.getElementById("xMyFol"); if (c) c.click(); });
+  });
 
   function mods(uid) {
     return Array.prototype.slice.call(grid.querySelectorAll(".mod-card")).filter(function (c) { return c.dataset.owner === uid; })
@@ -5181,13 +5197,20 @@ body .mod-grid .mod-card.open .mod-image[data-gallery]>img{position:static;displ
     $('[data-s="mods"]').textContent = list.length;
     $('[data-s="dl"]').textContent = dl.toLocaleString("tr-TR");
     $('[data-s="fol"]').textContent = fcount == null ? "–" : fcount;
+    $(".fol-stat").classList.toggle("tap", isMe(uid));
     var b = BIO[uid], bioEl = $(".pf-bio");
     if (b) { bioEl.textContent = b; bioEl.classList.remove("empty"); }
     else { bioEl.textContent = isMe(uid) ? "Henüz biyografi eklemedin." : "Henüz biyografi eklenmemiş."; bioEl.classList.add("empty"); }
     var act = $(".pf-act"); act.innerHTML = "";
     if (isMe(uid)) {
-      var eb = document.createElement("button"); eb.type = "button"; eb.textContent = "✏️ Biyografiyi düzenle"; eb.className = "alt"; eb.onclick = startEdit; act.appendChild(eb);
-      var pb = document.createElement("button"); pb.type = "button"; pb.textContent = "🖼️ Profil resmi"; pb.className = "alt"; pb.onclick = function () { var c = document.getElementById("changeAvatar"); if (c) c.click(); }; act.appendChild(pb);
+      function add(txt, cls, fn) { var x = document.createElement("button"); x.type = "button"; x.textContent = txt; x.className = cls || "alt"; x.onclick = fn; act.appendChild(x); return x; }
+      function orig(id) { return function () { var c = document.getElementById(id); if (c) c.click(); }; }
+      function afterClose(id) { return function () { runAfterClose(orig(id)); }; }
+      add("✏️ Biyografiyi düzenle", "alt", startEdit);
+      add("🔤 Kullanıcı adı", "alt", afterClose("changeName"));
+      add("🖼️ Profil resmi", "alt", function () { orig("changeAvatar")(); watchAv(); });
+      if (AV && AV[uid]) add("🗑️ Resmi kaldır", "alt", function () { orig("removeAvatar")(); watchAv(); });
+      add("🚪 Çıkış Yap", "danger", afterClose("logoutBtn"));
     } else {
       var on = !!currentUid && followers.indexOf(currentUid) > -1;
       var fb = document.createElement("button"); fb.type = "button"; fb.textContent = on ? "✓ Takipte" : "➕ Takip et"; fb.className = on ? "on" : ""; fb.onclick = toggleFollow; act.appendChild(fb);
