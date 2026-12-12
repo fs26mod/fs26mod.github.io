@@ -5079,4 +5079,201 @@ body .mod-grid .mod-card.open .mod-image[data-gallery]>img{position:static;displ
   grid.querySelectorAll(".mod-card.open").forEach(function (c) { if (!c.__kd) { c.__kd = 1; decorate(c); } });
 })();
 </script>
+
+<!-- ===== KULLANICI PROFİLİ (biyografi + paylaştığı modlar) ===== -->
+<style>
+.k-auth .k-av,.k-auth .k-an{cursor:pointer}
+.k-auth .k-an b::after{content:" ›";color:#7ee000}
+#fsProf,#fsProf *{box-sizing:border-box}
+#fsProf{position:fixed;inset:0;z-index:100003;display:none;background:#0b0f0c;overflow:auto;-webkit-overflow-scrolling:touch;color:#f3f7f2}
+#fsProf.open{display:block}
+#fsProf .pf-wrap{width:min(100%,760px);margin:0 auto;padding:0 16px 40px}
+#fsProf .pf-top{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:12px;padding:12px 0;background:#0b0f0c;border-bottom:1px solid #1d261d}
+#fsProf .pf-back{width:42px;height:42px;border-radius:50%;border:0;background:#1d261d;color:#fff;font-size:22px;cursor:pointer;flex:none}
+#fsProf .pf-top b{font-size:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#fsProf .pf-head{display:flex;align-items:center;gap:18px;margin:22px 0 14px}
+#fsProf .pf-av{flex:none;width:92px;height:92px;border-radius:50%;background:#16301f;border:3px solid #7ee000;overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:42px}
+#fsProf .pf-av img{width:100%;height:100%;object-fit:cover}
+#fsProf .pf-stats{flex:1;display:flex;justify-content:space-around;text-align:center;gap:6px}
+#fsProf .pf-stats div{min-width:0}
+#fsProf .pf-stats b{display:block;font-size:21px}
+#fsProf .pf-stats span{font-size:13px;color:#98a39a}
+#fsProf .pf-name{font-size:19px;font-weight:800;margin:0 0 4px}
+#fsProf .pf-bio{white-space:pre-wrap;word-break:break-word;font-size:15px;line-height:1.45;color:#dfe8d9;margin:0 0 14px}
+#fsProf .pf-bio.empty{color:#7c877e;font-style:italic}
+#fsProf .pf-act{display:flex;gap:10px;margin:0 0 20px}
+#fsProf .pf-act button{flex:1;padding:12px;border-radius:12px;border:1px solid #3a5a2a;background:#7d9000;color:#fff;font-weight:800;font-size:15px;cursor:pointer}
+#fsProf .pf-act button.on,#fsProf .pf-act button.alt{background:#1d261d;color:#a8d400}
+#fsProf .pf-edit{display:none;gap:8px;margin:0 0 16px}
+#fsProf .pf-edit.open{display:grid}
+#fsProf .pf-edit textarea{width:100%;min-height:90px;resize:vertical;border-radius:12px;border:1px solid #2c3830;background:#111611;color:#f3f7f2;padding:10px;font:inherit;box-sizing:border-box}
+#fsProf .pf-edit small{color:#98a39a}
+#fsProf .pf-edit .row{display:flex;gap:8px}
+#fsProf .pf-edit .row button{flex:1;padding:11px;border-radius:12px;border:0;font-weight:800;cursor:pointer}
+#fsProf .pf-save{background:#7ee000;color:#10170b}
+#fsProf .pf-cancel{background:#1d261d;color:#fff}
+#fsProf h4{margin:6px 0 12px;font-size:16px;color:#7ee000;border-top:1px solid #1d261d;padding-top:14px}
+#fsProf .pf-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+#fsProf .pf-tile{background:#111611;border:1px solid #2c3830;border-radius:12px;overflow:hidden;cursor:pointer;text-align:left;color:inherit;padding:0}
+#fsProf .pf-tile .im{height:100px;background:#16301f center/cover no-repeat}
+#fsProf .pf-tile .tx{padding:8px 10px}
+#fsProf .pf-tile b{display:block;font-size:14px;line-height:1.25;max-height:2.5em;overflow:hidden}
+#fsProf .pf-tile span{font-size:12px;color:#98a39a}
+#fsProf .pf-none{color:#7c877e;text-align:center;padding:26px 0}
+#fsProfToast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:100010;max-width:88vw;padding:12px 18px;border-radius:14px;background:rgba(20,26,22,.97);color:#f3f7f2;border:1px solid #3a4a3e;font:600 14px/1.35 system-ui,sans-serif;text-align:center;white-space:pre-wrap;display:none}
+</style>
+<div id="fsProf" aria-hidden="true"><div class="pf-wrap">
+  <div class="pf-top"><button class="pf-back" type="button" aria-label="Geri">←</button><b>Profil</b></div>
+  <div class="pf-head"><div class="pf-av"></div>
+    <div class="pf-stats"><div><b data-s="mods">0</b><span>Mod</span></div><div><b data-s="fol">–</b><span>Takipçi</span></div><div><b data-s="dl">0</b><span>İndirme</span></div></div></div>
+  <p class="pf-name"></p>
+  <p class="pf-bio"></p>
+  <div class="pf-act"></div>
+  <div class="pf-edit"><textarea maxlength="150" placeholder="Kendini kısaca tanıt (en fazla 150 karakter)"></textarea><small></small>
+    <div class="row"><button type="button" class="pf-save">Kaydet</button><button type="button" class="pf-cancel">Vazgeç</button></div></div>
+  <h4>Paylaştığı modlar</h4>
+  <div class="pf-grid"></div>
+</div></div>
+<div id="fsProfToast"></div>
+<script>
+(function () {
+  var root = document.getElementById("fsProf"), grid = document.getElementById("modGrid");
+  if (!root || !grid) return;
+  var $ = function (s) { return root.querySelector(s); };
+  var BIO = {}, cur = null, pending = null, fcount = null, followers = [];
+  function e2(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  function toast(t) { var el = document.getElementById("fsProfToast"); el.textContent = t; el.style.display = "block"; clearTimeout(toast.t); toast.t = setTimeout(function () { el.style.display = "none"; }, 4500); }
+  var SQL_BIO = "Biyografi için veritabanında bir sütun lazım. Supabase > SQL Editor'da bir kez şunu çalıştır:\n\nalter table public.site_users add column if not exists bio text;";
+  function isMe(uid) { return !!currentUid && uid === currentUid; }
+
+  function open(uid) {
+    if (!uid) return;
+    cur = uid; $(".pf-edit").classList.remove("open");
+    paintTop(); loadBio(uid); loadFollowers(uid);
+    root.classList.add("open"); root.setAttribute("aria-hidden", "false"); root.scrollTop = 0;
+    try { history.pushState({ fsProf: 1, fsAv: 1 }, ""); } catch (_) {}
+  }
+  function close(fromPop) {
+    if (!root.classList.contains("open")) return;
+    root.classList.remove("open"); root.setAttribute("aria-hidden", "true");
+    if (!fromPop && history.state && history.state.fsProf) history.back();
+  }
+  window.fsOpenProfile = open;
+  window.addEventListener("popstate", function () {
+    if (!root.classList.contains("open")) return;
+    close(true);
+    if (pending) { var f = pending; pending = null; setTimeout(f, 40); }
+  });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape") close(); });
+  $(".pf-back").addEventListener("click", function () { close(); });
+
+  function mods(uid) {
+    return Array.prototype.slice.call(grid.querySelectorAll(".mod-card")).filter(function (c) { return c.dataset.owner === uid; })
+      .map(function (c) { return modData[c.dataset.id]; }).filter(Boolean)
+      .sort(function (a, b) { return new Date(b.created_at) - new Date(a.created_at); });
+  }
+  function paintTop() {
+    var uid = cur, name = (PN && PN[uid]) || "Yayıncı", av = AV && AV[uid], list = mods(uid);
+    var dl = list.reduce(function (n, m) { return n + (Number(m.downloads) || 0); }, 0);
+    $(".pf-top b").textContent = name;
+    $(".pf-av").innerHTML = av ? '<img src="' + e2(av) + '" alt="">' : "👤";
+    $(".pf-name").textContent = name;
+    $('[data-s="mods"]').textContent = list.length;
+    $('[data-s="dl"]').textContent = dl.toLocaleString("tr-TR");
+    $('[data-s="fol"]').textContent = fcount == null ? "–" : fcount;
+    var b = BIO[uid], bioEl = $(".pf-bio");
+    if (b) { bioEl.textContent = b; bioEl.classList.remove("empty"); }
+    else { bioEl.textContent = isMe(uid) ? "Henüz biyografi eklemedin." : "Henüz biyografi eklenmemiş."; bioEl.classList.add("empty"); }
+    var act = $(".pf-act"); act.innerHTML = "";
+    if (isMe(uid)) {
+      var eb = document.createElement("button"); eb.type = "button"; eb.textContent = "✏️ Biyografiyi düzenle"; eb.className = "alt"; eb.onclick = startEdit; act.appendChild(eb);
+      var pb = document.createElement("button"); pb.type = "button"; pb.textContent = "🖼️ Profil resmi"; pb.className = "alt"; pb.onclick = function () { var c = document.getElementById("changeAvatar"); if (c) c.click(); }; act.appendChild(pb);
+    } else {
+      var on = !!currentUid && followers.indexOf(currentUid) > -1;
+      var fb = document.createElement("button"); fb.type = "button"; fb.textContent = on ? "✓ Takipte" : "➕ Takip et"; fb.className = on ? "on" : ""; fb.onclick = toggleFollow; act.appendChild(fb);
+    }
+    $(".pf-grid").innerHTML = list.length ? list.map(function (m) {
+      var img = m.image_url || (m.images && m.images[0]) || "";
+      return '<button type="button" class="pf-tile" data-open="' + e2(m.id) + '"><div class="im"' + (img ? ' style="background-image:url(\'' + e2(img) + '\')"' : "") + '></div><div class="tx"><b>' + e2(m.title) + '</b><span>' + e2(m.game || "") + " · ⬇ " + (Number(m.downloads) || 0) + "</span></div></button>";
+    }).join("") : '<div class="pf-none" style="grid-column:1/-1">Henüz mod paylaşmamış.</div>';
+  }
+  async function loadBio(uid) {
+    if (!supabaseClient) return;
+    try {
+      var r = await supabaseClient.from("site_users").select("bio").eq("user_id", uid).maybeSingle();
+      if (!r.error && r.data) { BIO[uid] = (r.data.bio || "").trim(); if (cur === uid) paintTop(); }
+    } catch (_) {}
+  }
+  async function loadFollowers(uid) {
+    fcount = null; followers = [];
+    if (!supabaseClient) return;
+    try {
+      var r = await supabaseClient.from("follows").select("follower_id").eq("followed_id", uid);
+      if (cur !== uid) return;
+      if (!r.error) { followers = (r.data || []).map(function (x) { return x.follower_id; }); fcount = followers.length; }
+      paintTop();
+    } catch (_) {}
+  }
+  async function toggleFollow() {
+    if (!currentUid) { toast("Takip etmek için giriş yapmalısın."); return; }
+    var uid = cur, on = followers.indexOf(currentUid) > -1;
+    var r = await (on ? supabaseClient.from("follows").delete().eq("follower_id", currentUid).eq("followed_id", uid)
+                      : supabaseClient.from("follows").insert({ follower_id: currentUid, followed_id: uid }));
+    if (r.error) { toast("Takip işlemi başarısız: " + (r.error.message || "izin yok")); return; }
+    loadFollowers(uid);
+  }
+  function startEdit() {
+    var box = $(".pf-edit"), ta = box.querySelector("textarea");
+    ta.value = BIO[cur] || ""; box.classList.add("open"); upd(); ta.focus();
+  }
+  function upd() { var ta = $(".pf-edit textarea"); $(".pf-edit small").textContent = ta.value.length + " / 150"; }
+  $(".pf-edit textarea").addEventListener("input", upd);
+  $(".pf-cancel").addEventListener("click", function () { $(".pf-edit").classList.remove("open"); });
+  $(".pf-save").addEventListener("click", async function () {
+    if (!isMe(cur)) return;
+    var v = $(".pf-edit textarea").value.trim().slice(0, 150), btn = this; btn.disabled = true;
+    try {
+      var r = await supabaseClient.from("site_users").update({ bio: v }).eq("user_id", currentUid).select();
+      if (r.error) throw new Error(/bio/i.test(r.error.message || "") ? SQL_BIO : r.error.message);
+      if (!r.data || !r.data.length) throw new Error("Kaydedilemedi (profil kaydı bulunamadı ya da izin yok).");
+      BIO[currentUid] = v; $(".pf-edit").classList.remove("open"); paintTop(); toast("Biyografi kaydedildi.");
+    } catch (e) { toast(e.message || String(e)); }
+    btn.disabled = false;
+  });
+
+  /* mod kutucuğu: profili kapat, sonra o modun kartını aç */
+  function openMod(id) {
+    var target = null;
+    grid.querySelectorAll(".mod-card").forEach(function (c) { if (c.dataset.id === String(id)) target = c; });
+    if (!target) return;
+    if (target.hidden) target.hidden = false;
+    var openCard = grid.querySelector(".mod-card.open");
+    if (openCard) {                      // sitenin kendi "diğer modlar" geçişini kullan
+      var t = document.createElement("div"); t.className = "k-tile"; t.dataset.open = String(id); t.style.display = "none";
+      openCard.appendChild(t); t.click(); t.remove();
+    } else target.click();
+  }
+  root.addEventListener("click", function (e) {
+    var t = e.target.closest(".pf-tile"); if (!t) return;
+    var id = t.dataset.open;
+    if (history.state && history.state.fsProf) { pending = function () { openMod(id); }; history.back(); }
+    else { close(true); openMod(id); }
+  });
+
+  /* girişler: kart içindeki kullanıcı alanı + menüde "Profilim" */
+  document.addEventListener("click", function (e) {
+    var a = e.target.closest && e.target.closest(".k-auth");
+    if (!a || e.target.closest(".k-sub")) return;
+    var card = a.closest(".mod-card"), m = card && modData[card.dataset.id];
+    if (!m || !m.owner_id) return;
+    e.preventDefault(); e.stopPropagation(); open(m.owner_id);
+  }, true);
+  var mm = document.getElementById("myMods");
+  if (mm && !document.getElementById("myProfile")) {
+    var pb = document.createElement("button"); pb.id = "myProfile"; pb.type = "button"; pb.className = mm.className; pb.innerHTML = "<i>👤</i>Profilim";
+    pb.onclick = function () { var pm = document.getElementById("profileMenu"); if (pm) pm.hidden = true; if (currentUid) setTimeout(function () { open(currentUid); }, 200); };
+    mm.parentNode.insertBefore(pb, mm);
+  }
+})();
+</script>
 </body></html>
