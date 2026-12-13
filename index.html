@@ -394,6 +394,7 @@ nav.pager{display:flex;position:static;inset:auto;top:auto;left:auto;right:auto;
 .x-item{border-bottom:1px solid #2c3830;padding:9px 0}.x-item p{margin:4px 0 0;font-size:14px;color:#d4ddd4;word-break:break-word}.x-item small{color:#8f998f}
 .x-btn{background:#7ee000;color:#10170b;border:0;border-radius:8px;padding:10px 14px;font-weight:800;cursor:pointer}
 .x-del{background:none;color:#ff9a9a;border:0;padding:0 4px;cursor:pointer}
+.x-reply{margin-left:16px;padding-left:10px;border-left:2px solid #344037;border-bottom:0}[data-rbox] textarea{width:100%;margin:6px 0}.x-rp{color:#7ee000}
 #xClose{float:right;background:none;color:#fff;border:0;font-size:20px}
 .x-list{margin-bottom:10px;font-size:14px;color:#aab5ac}
 </style>
@@ -3471,10 +3472,13 @@ LEGAL.guide = ["Android Kurulum Rehberi", `
   const nologin = '<p class="up-note">Bunun için giriş yapmalısın.</p>';
 
   async function loadCm(id) {
-    const r = await supabaseClient.from("comments").select("*").eq("mod_id", String(id)).order("created_at", { ascending: false }).limit(50);
+    const r = await supabaseClient.from("comments").select("*").eq("mod_id", String(id)).order("created_at", { ascending: false }).limit(200);
     const l = $("cmList"); if (!l) return;
-    if (r.error) { l.textContent = "Yorumlar yüklenemedi."; return; }
-    l.innerHTML = r.data.length ? r.data.map(c => `<div class="x-item"><b>${esc(c.username || "Oyuncu")}</b> <small>${new Date(c.created_at).toLocaleDateString("tr-TR")}</small>${(c.user_id === currentUid || isAdmin) ? ` <button class="x-del" data-cd="${c.id}">Sil</button>` : ""}<p>${esc(c.body)}</p></div>`).join("") : "Henüz yorum yok. İlk yorumu sen yaz.";
+    if (r.error) { l.textContent = "Yorumlar yüklenemedi: " + r.error.message; return; }
+    const tops = r.data.filter(c => !c.parent_id), kids = {};
+    r.data.filter(c => c.parent_id).sort((a, b) => new Date(a.created_at) - new Date(b.created_at)).forEach(c => { (kids[c.parent_id] = kids[c.parent_id] || []).push(c); });
+    const row = (c, reply) => `<div class="x-item${reply ? " x-reply" : ""}"><b>${esc(c.username || "Oyuncu")}</b> <small>${new Date(c.created_at).toLocaleDateString("tr-TR")}</small>${(currentUid && !reply) ? ` <button class="x-del x-rp" data-cr="${c.id}" data-un="${esc(c.username || "Oyuncu")}">↩ Yanıtla</button>` : ""}${(c.user_id === currentUid || isAdmin) ? ` <button class="x-del" data-cd="${c.id}">Sil</button>` : ""}<p>${esc(c.body)}</p>${reply ? "" : (kids[c.id] || []).map(k => row(k, true)).join("") + `<div data-rbox="${c.id}"></div>`}</div>`;
+    l.innerHTML = tops.length ? tops.map(c => row(c, false)).join("") : "Henüz yorum yok. İlk yorumu sen yaz.";
   }
   async function openComments(id) {
     const m = modData[id] || {};
@@ -3520,6 +3524,20 @@ LEGAL.guide = ["Android Kurulum Rehberi", `
     l.innerHTML = r.data.length ? r.data.map(c => `<div class="x-item"><b>${esc(c.username || "Oyuncu")}</b> <small>${new Date(c.created_at).toLocaleDateString("tr-TR")}</small>${(c.user_id === currentUid || isAdmin) ? ` <button class="x-del" data-rd="${c.id}">Sil</button>` : ""}<p>${esc(c.body)}</p></div>`).join("") : "Henüz istek yok.";
   }
   xb.addEventListener("click", async e => {
+    const cr = e.target.closest("[data-cr]"), rs = e.target.closest("[data-rs]");
+    if (cr) {
+      const box = xb.querySelector('[data-rbox="' + cr.dataset.cr + '"]'); if (!box) return;
+      if (box.firstChild) { box.innerHTML = ""; return; }
+      box.innerHTML = '<textarea maxlength="500" rows="2" placeholder="' + esc(cr.dataset.un) + ' kişisine yanıt yaz"></textarea><button class="x-btn" data-rs="' + cr.dataset.cr + '" data-un="' + esc(cr.dataset.un) + '">Yanıtı gönder</button>';
+      box.querySelector("textarea").focus(); return;
+    }
+    if (rs) {
+      const ta = rs.previousElementSibling, t = ta.value.trim(); if (!t) return;
+      rs.disabled = true;
+      const r = await supabaseClient.from("comments").insert({ mod_id: String(xm.dataset.mod), user_id: currentUid, username: uname(), body: t, parent_id: rs.dataset.rs });
+      if (r.error) { rs.disabled = false; showToast("Gönderilemedi: " + r.error.message); return; }
+      loadCm(xm.dataset.mod); return;
+    }
     const cd = e.target.closest("[data-cd]"), rd = e.target.closest("[data-rd]");
     if (cd) { await supabaseClient.from("comments").delete().eq("id", cd.dataset.cd); const m = [...modGrid.querySelectorAll("[data-cm]")]; loadCm(xm.dataset.mod); }
     if (rd) { await supabaseClient.from("mod_requests").delete().eq("id", rd.dataset.rd); loadReq(); }
