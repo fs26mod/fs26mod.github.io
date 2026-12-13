@@ -4782,7 +4782,7 @@ body.k-lock .fs-ad-sticky{display:none!important}
     return Promise.resolve("");}
   function run(){
     var u=L.value.trim(); if(!/^https?:\/\//i.test(u)||u===last||!window.__fsx) return; last=u; say("🔎 Linkten bilgiler okunuyor…");
-    Promise.all([nameOf(u).catch(function(){return ""}),window.__fsx.sizeOf(u).catch(function(){return ""})]).then(function(r){
+    (window.__fsLinkRead?window.__fsLinkRead(u,say):Promise.resolve(false)).then(function(ok){ if(ok) return; return Promise.all([nameOf(u).catch(function(){return ""}),window.__fsx.sizeOf(u).catch(function(){return ""})]).then(function(r){
       var name=(r[0]||"").replace(/\.(zip|rar|7z)$/i,""), size=r[1]||"", got=[];
       if(name&&!T.value.trim()){T.value=name.replace(/_/g," ").trim(); fire(T); got.push("ad");}
       var add=[], d=D.value;
@@ -4791,9 +4791,154 @@ body.k-lock .fs-ad-sticky{display:none!important}
       if(vm&&!/^\s*(Sürüm|Surum|Version)\s*:/im.test(d)){add.push("Sürüm: "+vm[1]);got.push("sürüm");}
       if(add.length){D.value=(d.trim()?d.replace(/\s+$/,"")+"\n":"")+add.join("\n"); fire(D);}
       say(got.length?"✅ Linkten okundu: "+got.join(", ")+". Kontrol edip düzeltebilirsin.":"Linkten bilgi okunamadı. Boyutu açıklamaya elle yazabilirsin (Boyut: 120 MB).");
-    });}
+    }); });}
   L.addEventListener("input",function(){clearTimeout(tm);tm=setTimeout(run,800)});
   L.addEventListener("change",run);
+})();
+</script>
+<script>
+/* Link yapıştırınca: zip seçmedeki gibi ad, açıklama, kategori, oyun sürümü, sürüm, çok oyunculu ve boyutu doldurur.
+   Dosyanın tamamı indirilmez: sadece zip dizini ve modDesc.xml / storeItem dosyaları Range isteğiyle okunur. */
+(function(){
+  /* Google Drive için önerilen: Google Cloud'da "Drive API"yi aç, bir API anahtarı oluştur (HTTP referrer: bu site) ve buraya yapıştır.
+     Anahtar yoksa ücretsiz CORS proxy denenir, o da Drive'da bazen çalışmaz. */
+  var GDRIVE_KEY = "";
+  var BLOCK = 256 * 1024;
+  var PROXY = function(u){ return "https://corsproxy.io/?url=" + encodeURIComponent(u); };
+  var ZIP_RE = /\.zip$/i;
+
+  function driveId(u){ var m = u.match(/\/d\/([\w-]+)/) || u.match(/[?&]id=([\w-]+)/); return /(drive|docs)\.google\.com|drive\.usercontent\.google\.com/i.test(u) && m ? m[1] : ""; }
+  function total(r){ var m = (r.headers.get("content-range") || "").match(/\/(\d+)\s*$/); return m ? +m[1] : 0; }
+
+  /* tek bir Range isteği; sunucu Range'i yok sayıp tüm dosyayı yollarsa iptal eder */
+  async function rangeReq(build, a, b){
+    var r = await fetch(build.url, { headers: Object.assign({}, build.headers, { Range: "bytes=" + a + "-" + b }) });
+    if (r.status !== 206) { try { r.body && r.body.cancel(); } catch (_) {} throw new Error("range yok (" + r.status + ")"); }
+    return r;
+  }
+
+  /* aday adresleri sırayla dener, çalışanı hatırlar */
+  async function makeSource(candidates, name, knownSize){
+    var good = null, size = knownSize || 0, tried = [];
+    for (var i = 0; i < candidates.length && !good; i++) {
+      try {
+        var r = await rangeReq(candidates[i], 0, 3);
+        var buf = new Uint8Array(await r.arrayBuffer());
+        if (buf[0] !== 0x50 || buf[1] !== 0x4b) throw new Error("zip değil");
+        size = total(r) || size; if (!size) throw new Error("boyut yok");
+        good = candidates[i];
+      } catch (e) { tried.push(String(e && e.message || e)); }
+    }
+    if (!good) throw new Error("okunamadı: " + tried.join(" | "));
+    var cache = {};
+    function block(i){
+      return cache[i] || (cache[i] = (async function(){
+        var s = i * BLOCK, e = Math.min(s + BLOCK, size) - 1;
+        var r = await rangeReq(good, s, e); return new Uint8Array(await r.arrayBuffer());
+      })().catch(function(err){ delete cache[i]; throw err; }));
+    }
+    async function get(a, b){
+      b = Math.min(b, size); if (b <= a) return new ArrayBuffer(0);
+      var f = Math.floor(a / BLOCK), l = Math.floor((b - 1) / BLOCK), parts = [];
+      for (var i = f; i <= l; i++) parts.push(block(i));
+      parts = await Promise.all(parts);
+      var out = new Uint8Array(b - a), pos = 0;
+      for (var k = 0; k < parts.length; k++) {
+        var bs = (f + k) * BLOCK, from = Math.max(a, bs) - bs, to = Math.min(b, bs + parts[k].length) - bs;
+        out.set(parts[k].subarray(from, to), pos); pos += to - from;
+      }
+      return out.buffer;
+    }
+    return { size: size, name: name || "mod.zip", get: get };
+  }
+
+  /* sitenin zip okuyucusunun beklediği File benzeri nesne (slice -> arrayBuffer/text/stream) */
+  function remoteFile(src){
+    return {
+      name: src.name, size: src.size, type: "application/zip",
+      slice: function(a, b){
+        a = Math.max(0, a || 0); b = Math.min(b == null ? src.size : b, src.size);
+        var p = null, get = function(){ return p || (p = src.get(a, b)); };
+        return {
+          size: Math.max(0, b - a), arrayBuffer: get,
+          text: function(){ return get().then(function(x){ return new TextDecoder().decode(x); }); },
+          stream: function(){ return new ReadableStream({ pull: function(c){ return get().then(function(x){ c.enqueue(new Uint8Array(x)); c.close(); }, function(e){ c.error(e); }); } }); }
+        };
+      }
+    };
+  }
+
+  /* linkten kaynağı kur */
+  async function sourceFor(u, viaProxy){
+    var id = driveId(u), name = "", size = 0, cands = [], m;
+    if (id) {
+      if (GDRIVE_KEY) {
+        var meta = await fetch("https://www.googleapis.com/drive/v3/files/" + id + "?fields=name,size&supportsAllDrives=true&key=" + GDRIVE_KEY).then(function(r){ return r.ok ? r.json() : {}; }).catch(function(){ return {}; });
+        name = meta.name || ""; size = +meta.size || 0;
+        cands.push({ url: "https://www.googleapis.com/drive/v3/files/" + id + "?alt=media&supportsAllDrives=true&key=" + GDRIVE_KEY, headers: {} });
+      }
+      var direct = "https://drive.usercontent.google.com/download?id=" + id + "&export=download&confirm=t";
+      cands.push({ url: PROXY(direct), headers: {} });
+    } else if (/mediafire\.com/i.test(u) && viaProxy) {
+      var html = await viaProxy(u);
+      m = html.match(/href="(https?:\/\/download[^"]+mediafire\.com\/[^"]+)"/i) || html.match(/data-scrambled-url="([^"]+)"/i);
+      var dl = m ? (m[0].indexOf("data-scrambled") === 0 ? atob(m[1]) : m[1].replace(/&amp;/g, "&")) : "";
+      if (!dl) throw new Error("mediafire direkt link yok");
+      cands.push({ url: PROXY(dl), headers: {} });
+      m = html.match(/property="og:title"\s+content="([^"]+)"/i); name = m ? m[1] : "";
+    } else if (/mega\.(nz|io)/i.test(u)) {
+      throw new Error("mega şifreli, okunamaz");
+    } else {
+      cands.push({ url: u, headers: {} }, { url: PROXY(u), headers: {} });
+      name = decodeURIComponent((u.split("?")[0].split("/").pop() || "")).replace(/\+/g, " ");
+    }
+    return makeSource(cands, name && ZIP_RE.test(name) ? name : (name ? name + ".zip" : "mod.zip"), size);
+  }
+
+  window.__fsRemote = { makeSource: makeSource, remoteFile: remoteFile, sourceFor: sourceFor, driveId: driveId };
+
+  /* ---- form kısmı ---- */
+  var L = document.getElementById("upLink"), T = document.getElementById("upTitle"), D = document.getElementById("upDesc"), UF = document.getElementById("upFile");
+  if (!L || !T || !D || !UF) return;
+  function fire(el){ el.dispatchEvent(new Event("input", { bubbles: true })); }
+  function fmt(b){ return b >= 1073741824 ? (b / 1073741824).toFixed(2) + " GB" : b >= 1048576 ? (b / 1048576).toFixed(1) + " MB" : Math.max(1, Math.round(b / 1024)) + " KB"; }
+  function setLine(key, val){
+    var re = new RegExp("^\\s*" + key + "\\s*:.*$", "im"), v = D.value;
+    D.value = re.test(v) ? v.replace(re, key + ": " + val) : (v.trim() ? v.replace(/\s+$/, "") + "\n" : "") + key + ": " + val; fire(D);
+  }
+  function wait(ms){ return new Promise(function(r){ setTimeout(r, ms); }); }
+  var busy = 0;
+
+  window.__fsLinkRead = async function(u, say){
+    var token = ++busy;
+    try {
+      say && say("🔎 Linkten zip bilgisi okunuyor…");
+      var src = await sourceFor(u, window.__fsx && window.__fsx.viaProxy);
+      if (token !== busy) return true;
+      var rf = remoteFile(src);
+      var wasT = T.dataset.auto, wasD = D.dataset.auto;
+      Object.defineProperty(UF, "files", { configurable: true, get: function(){ return [rf]; } });
+      try { UF.dispatchEvent(new Event("change")); } finally { delete UF.files; }
+      var cn = document.getElementById("catAuto"), dn = document.getElementById("descAuto");
+      for (var k = 0; k < 130; k++) { await wait(300); if (!/belirleniyor/.test(cn.textContent) && !/çevriliyor/.test(dn.textContent)) break; }
+      var autoT = T.dataset.auto === "1", autoD = D.dataset.auto === "1";
+      setLine("Boyut", fmt(src.size));
+      var ver = "", mp = null;
+      try {
+        var zip = await lazyZip(rf), md = zip.file(/(^|\/)modDesc\.xml$/i)[0];
+        var x = new DOMParser().parseFromString(await md.async("string"), "text/xml");
+        ver = ((x.querySelector("version") || {}).textContent || "").trim(); mp = x.querySelector("multiplayer");
+        if (ver) setLine("Sürüm", ver);
+        if (mp) setLine("Çok oyunculu", /^true$/i.test(mp.getAttribute("supported") || "") ? "Evet" : "Hayır");
+      } catch (_) {}
+      if (autoT) T.dataset.auto = "1"; if (autoD) D.dataset.auto = "1";
+      say && say("✅ Linkten okundu: ad, açıklama, kategori, oyun sürümü, boyut" + (ver ? ", sürüm" : "") + (mp ? ", çok oyunculu" : "") + ". Kontrol edip düzeltebilirsin.");
+      return true;
+    } catch (e) {
+      console.warn("link okunamadı", e);
+      return false;
+    }
+  };
 })();
 </script>
 <script>
