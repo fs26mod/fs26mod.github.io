@@ -413,6 +413,7 @@ nav.pager{display:flex;position:static;inset:auto;top:auto;left:auto;right:auto;
     <button class="nav-item nav-game" data-game="FS20"><i class="gbadge g20">20</i> FS20 Modları <em>›</em></button>
     <a href="#" id="navCatLink"><i class="nico">▦</i> Kategoriler</a>
     <a href="#guides"><i class="nico">🛡</i> Rehberler</a>
+    <button class="nav-item" id="navGameLink"><i class="nico">🎮</i> Oyun Linki</button>
     <a href="#contact"><i class="nico">💬</i> İletişim</a>
   <div class="nav-sub" id="navSub" hidden>
       <div class="nav-sub-head"><button id="navBack" aria-label="Geri">‹</button><i class="gbadge g26" id="navSubBadge">26</i><b id="navSubTitle">FS26 Modları</b></div>
@@ -4975,6 +4976,63 @@ body.k-lock .fs-ad-sticky{display:none!important}
       return false;
     }
   };
+})();
+</script>
+<script>
+/* Oyun linki: admin her oyun için (FS26/FS23/FS20) indirme linkini kaydeder, herkes menüden açar. */
+(function(){
+  var cache = {}, loaded = false;
+  function db(){ return typeof supabaseClient !== "undefined" ? supabaseClient : null; }
+  function note(t){ try { if (typeof showToast === "function") showToast(t); } catch (_) {} }
+  function game(){ try { return (typeof subGame !== "undefined" && subGame) || "FS26"; } catch (_) { return "FS26"; } }
+  async function load(){
+    var c = db(); if (!c) return;
+    try {
+      var r = await c.from("site_settings").select("key,value").like("key", "game_link_%");
+      if (!r.error && r.data) { r.data.forEach(function(x){ cache[x.key] = x.value || ""; }); loaded = true; }
+    } catch (_) {}
+  }
+  load();
+  function close(){ var m = document.getElementById("glModal"); if (m) m.remove(); }
+  function esc2(s){ return String(s || "").replace(/[&<>"]/g, function(c){ return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  function modal(g){
+    close();
+    var key = "game_link_" + g, cur = cache[key] || "";
+    var m = document.createElement("div"); m.id = "glModal";
+    m.style.cssText = "position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.7);display:flex;align-items:center;justify-content:center;padding:16px";
+    m.innerHTML = '<div style="background:#161d18;border:1px solid #7ee000;border-radius:16px;padding:18px;max-width:420px;width:100%;color:#e8efe8">'
+      + '<h3 style="margin:0 0 6px">🎮 Kullandığım oyun linki</h3>'
+      + '<p style="margin:0 0 10px;color:#8f998f;font-size:14px">Oyuncular menüdeki "Oyun Linki" butonuna basınca bu adres açılır. Sadece sen değiştirebilirsin.</p>'
+      + '<input id="glInput" type="url" placeholder="https://..." value="' + esc2(cur) + '" style="width:100%;padding:12px;border-radius:10px;border:1px solid #344037;background:#0e130f;color:#fff;box-sizing:border-box">'
+      + '<div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap"><button class="x-btn" id="glSave">Kaydet</button>'
+      + '<button class="x-btn" id="glOpen" style="background:#2c3830;color:#e8efe8">Aç</button>'
+      + '<button class="x-btn" id="glClear" style="background:#3a2020;color:#ff9a9a">Sil</button>'
+      + '<button class="x-btn" id="glClose" style="background:#2c3830;color:#e8efe8">Kapat</button></div></div>';
+    document.body.appendChild(m);
+    var inp = m.querySelector("#glInput");
+    m.addEventListener("click", function(e){ if (e.target === m) close(); });
+    m.querySelector("#glClose").onclick = close;
+    m.querySelector("#glOpen").onclick = function(){ var v = inp.value.trim(); if (/^https?:\/\//i.test(v)) window.open(v, "_blank", "noopener"); };
+    async function save(val){
+      var c = db(); if (!c) return;
+      var r = val ? await c.from("site_settings").upsert({ key: key, value: val, updated_at: new Date().toISOString() }) : await c.from("site_settings").delete().eq("key", key);
+      if (r.error) { note("Kaydedilemedi: " + r.error.message); return; }
+      cache[key] = val; note(val ? "Oyun linki kaydedildi." : "Oyun linki silindi."); close();
+    }
+    m.querySelector("#glSave").onclick = function(){ var v = inp.value.trim(); if (!/^https?:\/\/\S+$/i.test(v)) { note("Geçerli bir link yaz (https://...)"); return; } save(v); };
+    m.querySelector("#glClear").onclick = function(){ save(""); };
+  }
+  var KEYG = "FS26";
+  var btn = document.getElementById("navGameLink");
+  if (!btn) return;
+  btn.addEventListener("click", async function(){
+    if (!loaded) await load();
+    var link = cache["game_link_" + KEYG] || "";
+    try { if (typeof closeNav === "function") closeNav(); } catch (_) {}
+    if (typeof isAdmin !== "undefined" && isAdmin) { modal(KEYG); return; }
+    if (link && /^https?:\/\//i.test(link)) { window.open(link, "_blank", "noopener"); return; }
+    note("Oyun linki henüz eklenmedi.");
+  });
 })();
 </script>
 <script>
