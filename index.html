@@ -4830,29 +4830,32 @@ body.k-lock .fs-ad-sticky{display:none!important}
 
   /* tek bir Range isteği; sunucu Range'i yok sayıp tüm dosyayı yollarsa iptal eder */
   async function rangeReq(build, a, b){
-    var r = await fetch(build.url, { headers: Object.assign({}, build.headers, { Range: "bytes=" + a + "-" + b }) });
-    if (r.status !== 206) { try { r.body && r.body.cancel(); } catch (_) {} throw new Error("range yok (" + r.status + ")"); }
-    return r;
+    var ac = typeof AbortController !== "undefined" ? new AbortController() : null, t = ac && setTimeout(function(){ ac.abort(); }, 15000);
+    try {
+      var r = await fetch(build.url, { headers: Object.assign({}, build.headers, { Range: "bytes=" + a + "-" + b }), signal: ac ? ac.signal : undefined });
+      if (r.status !== 206) { try { r.body && r.body.cancel(); } catch (_) {} throw new Error("range yok (" + r.status + ")"); }
+      return { r: r, buf: new Uint8Array(await r.arrayBuffer()) };
+    } finally { if (t) clearTimeout(t); }
   }
 
   /* aday adresleri sırayla dener, çalışanı hatırlar */
   async function makeSource(candidates, name, knownSize){
-    var good = null, size = knownSize || 0, tried = [];
+    var good = null, first = null, size = knownSize || 0, tried = [];
     for (var i = 0; i < candidates.length && !good; i++) {
       try {
-        var r = await rangeReq(candidates[i], 0, 3);
-        var buf = new Uint8Array(await r.arrayBuffer());
+        var pr = await rangeReq(candidates[i], 0, BLOCK - 1), buf = pr.buf;
         if (buf[0] !== 0x50 || buf[1] !== 0x4b) throw new Error("zip değil");
-        size = total(r) || size; if (!size) throw new Error("boyut yok");
-        good = candidates[i];
+        size = total(pr.r) || size; if (!size) throw new Error("boyut yok");
+        first = buf; good = candidates[i];
       } catch (e) { tried.push(String(e && e.message || e)); }
     }
     if (!good) throw new Error("okunamadı: " + tried.join(" | "));
     var cache = {};
+    if (first && first.length === Math.min(BLOCK, size)) cache[0] = Promise.resolve(first);
     function block(i){
       return cache[i] || (cache[i] = (async function(){
         var s = i * BLOCK, e = Math.min(s + BLOCK, size) - 1;
-        var r = await rangeReq(good, s, e); return new Uint8Array(await r.arrayBuffer());
+        return (await rangeReq(good, s, e)).buf;
       })().catch(function(err){ delete cache[i]; throw err; }));
     }
     async function get(a, b){
@@ -4936,11 +4939,23 @@ body.k-lock .fs-ad-sticky{display:none!important}
       var src = await sourceFor(u, window.__fsx && window.__fsx.viaProxy);
       if (token !== busy) return true;
       var rf = remoteFile(src);
+      /* modDesc ve storeItem dosyalarını önceden paralel çek, site okurken hazır olsun */
+      try {
+        say && say("🔎 Zip dizini okunuyor…");
+        var z0 = await lazyZip(rf), md0 = z0.file(/(^|\/)modDesc\.xml$/i)[0];
+        if (md0) {
+          var raw0 = await md0.async("string"), jobs = [], seen = {}, mm, re0 = /xmlFilename="([^"]+)"/g;
+          while ((mm = re0.exec(raw0)) && jobs.length < 14) { var ent = z0.file(mm[1]); if (ent && !seen[mm[1]]) { seen[mm[1]] = 1; jobs.push(ent); } }
+          say && say("🔎 Mod bilgisi okunuyor…");
+          await Promise.all(jobs.map(function(e){ return src.get(e.off, e.off + 2048 + Math.min(e.comp, 300000)).catch(function(){}); }));
+        }
+      } catch (_) {}
+      if (token !== busy) return true;
       var wasT = T.dataset.auto, wasD = D.dataset.auto;
       Object.defineProperty(UF, "files", { configurable: true, get: function(){ return [rf]; } });
       try { UF.dispatchEvent(new Event("change")); } finally { delete UF.files; }
       var cn = document.getElementById("catAuto"), dn = document.getElementById("descAuto");
-      for (var k = 0; k < 130; k++) { await wait(300); if (!/belirleniyor/.test(cn.textContent) && !/çevriliyor/.test(dn.textContent)) break; }
+      for (var k = 0; k < 260; k++) { await wait(150); if (!/belirleniyor/.test(cn.textContent) && !/çevriliyor/.test(dn.textContent)) break; }
       var autoT = T.dataset.auto === "1", autoD = D.dataset.auto === "1";
       setLine("Boyut", fmt(src.size));
       var ver = "", mp = null;
