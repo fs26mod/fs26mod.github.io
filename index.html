@@ -1949,15 +1949,15 @@ const search = document.getElementById('search');
 let cards = [];
 let pendingCount = 0;
 let isAdmin = false;
-const CATEGORY_TREE = [{"icon": "🚜", "name": "Traktörler", "subs": ["Küçük Traktörler", "Orta Boy Traktörler", "Büyük Traktörler"]}, {"icon": "🌾", "name": "Biçerdöver ve Yem Hasadı", "subs": ["Biçerdöverler", "Yem Biçerdöverleri", "Kesici Başlıkları", "Başlık Dorseleri"]}, {"icon": "🚛", "name": "Dorse", "subs": ["Standart Dorseler", "Yem Vagonları", "Burgu Vagonları", "Alçak Yükleyici Dorseler", "Yarı Dorseler"]}, {"icon": "🚗", "name": "Araçlar", "subs": ["Kamyonlar", "Arabalar", "Diğer Araçlar"]}, {"icon": "⚙️", "name": "Saha Çalışması", "subs": ["Pulluklar", "Kültivatörler", "Derin Yırtıcılar", "Döner Tırmıklar", "Dikim Makineleri", "Ekim Makineleri", "Silindirler", "Beher Makineleri", "Taş Toplayıcılar"]}, {"icon": "💧", "name": "Gübreleme ve İlaçlama", "subs": ["Gübre Dağıtıcılar", "Sıvı Gübre Tankları", "Gübre Serpme Makineleri", "Püskürtücüler", "Ot Temizleme Makineleri"]}, {"icon": "🌿", "name": "Otlak", "subs": ["Ot Sıralama Makineleri", "Ot Çevirme Makineleri", "Biçme Makineleri", "Sap Parçalama Makineleri"]}, {"icon": "▦", "name": "Balyalar", "subs": ["Kare Balya Makineleri", "Yuvarlak Balya Makineleri", "Balya Sarma Makineleri", "Balya Düz Yataklı Dorseler"]}, {"icon": "🥔", "name": "Kök Bitkileri", "subs": ["Pancar Biçerdöverleri", "Patates Biçerdöverleri"]}, {"icon": "🥕", "name": "Sebze", "subs": ["Sebze Biçerdöverleri", "Ispanak Hasat Makineleri", "Yeşil Fasulye Biçerdöverleri", "Bezelye Biçerdöverleri"]}, {"icon": "🌴", "name": "Özel Mahsuller", "subs": ["Pirinç Makineleri", "Pirinç Araçları", "Şeker Kamışı Makineleri", "Şeker Kamışı Araçları", "Pamuk Makineleri", "Pamuk Araçları"]}, {"icon": "🍇", "name": "Üzüm ve Zeytin", "subs": ["Zeytin Biçerdöverleri", "Üzüm Biçerdöverleri", "Üzüm Araçları"]}, {"icon": "🐄", "name": "Hayvancılık", "subs": ["Yem Mikserleri", "Saman Üfleyiciler", "Hayvan Dorseleri", "Tanker Dorseleri"]}, {"icon": "🏗️", "name": "Yükleyiciler", "subs": ["Ön Yükleyiciler", "Teleskopik Yükleyiciler", "Mini Yükleyiciler", "Tekerlekli Yükleyiciler", "Forkliftler"]}, {"icon": "🪵", "name": "Ormancılık", "subs": ["Tomruk Makineleri", "Ormancılık Ekipmanları"]}, {"icon": "🚧", "name": "Bayındırlık İşleri", "subs": ["Bayındırlık Makineleri", "Bayındırlık Araçları"]}, {"icon": "📦", "name": "Çeşitli", "subs": ["Diğer Modlar", "Scriptler", "Ağırlıklar", "DLC", "Prefab (i3d)", "Oyun Güncellemeleri", "Gölgelendiriciler", "Dokular", "Paletler ve Bigbagler", "Dolap", "El Aletleri"]}, {"icon": "🏠", "name": "Binalar", "subs": ["Barakalar", "Silolar ve Uzantılar", "Tanklar", "Evler", "İnşa Edilebilir Yapılar", "Diğer Binalar"]}, {"icon": "🐖", "name": "Hayvanlar", "subs": ["İnekler", "Domuzlar", "Koyunlar ve Keçiler", "Tavuklar", "Atlar", "Arılar", "Diğer Hayvanlar"]}, {"icon": "🏭", "name": "Üretim Zincirleri", "subs": ["Fabrikalar", "Satış Noktaları", "Seralar", "Yetiştirme", "Jeneratörler"]}, {"icon": "🌳", "name": "Dekorasyonlar", "subs": ["Çitler", "Işıklar", "Diğer Süslemeler"]}, {"icon": "🗺️", "name": "Haritalar", "subs": ["Avrupa Haritaları", "Kuzey Amerika Haritaları", "Güney Amerika Haritaları", "Asya Haritaları", "Diğer Haritalar"]}];
-const LEGACY_CATS = {"Traktör":"Traktörler","Biçerdöver":"Biçerdöver ve Yem Hasadı","Dorse":"Dorse","Balya":"Balyalar","Ekipman":"Saha Çalışması","Harita":"Haritalar"};
-const BG_BY_MAIN = {"Traktörler":"tractor-bg","Biçerdöver ve Yem Hasadı":"harvester-bg","Dorse":"trailer-bg","Balyalar":"bale-bg","Haritalar":"map-bg"};
+const CATEGORY_TREE = [{"icon": "🚜", "name": "Traktörler", "subs": ["Küçük Traktörler", "Orta Boy Traktörler", "Büyük Traktörler"]}, {"icon": "🌾", "name": "Biçerdöver ve Yem Hasadı", "subs": ["Biçerdöverler", "Yem Biçerdöverleri", "Kesici Başlıkları", "Başlık Fragmanları"]}, {"icon": "🚛", "name": "Fragmanlar", "subs": ["Fragmanlar", "Yem Vagonları", "Burgu Vagonları", "Alçak Yükleyici Römorklar", "Yarı Römorklar"]}, {"icon": "🚗", "name": "Araçlar", "subs": ["Kamyonlar", "Arabalar", "Diğer Araçlar"]}, {"icon": "⚙️", "name": "Tarla Makineleri", "subs": ["Pulluklar", "Kültivatörler", "Dipkazanlar", "Döner Tırmıklar", "Dikim Makineleri", "Ekme makineleri", "Silindirler", "Beher makineleri", "Taş Toplayıcılar"]}, {"icon": "💧", "name": "Gübreleme ve İlaçlama", "subs": ["Gübre Dağıtıcılar", "Bulamaç Tankları", "Gübre Serpme Makinaları", "Püskürtücüler", "Ot temizleme makineleri"]}, {"icon": "🌿", "name": "Çayır ve Ot Hasadı", "subs": ["Ot Sıralama Makineleri", "Ot Çevirme Makineleri", "Biçme makineleri", "Sap parçalama makinaları"]}, {"icon": "▦", "name": "Balyalar", "subs": ["Kare Balya Makinaları", "Yuvarlak Balya Makinaları", "Balya Sarma Makinaları", "Balya Düz Yataklı Römorklar"]}, {"icon": "🥔", "name": "Kök bitkileri", "subs": ["Pancar Biçerdöverleri", "Patates Biçerdöverleri"]}, {"icon": "🥕", "name": "Sebze", "subs": ["Sebze Biçerdöverleri", "Ispanak Hasat Makineleri", "Yeşil Fasulye Biçerdöverleri", "Bezelye Biçerdöverleri"]}, {"icon": "🌴", "name": "Özel Mahsuller", "subs": ["Pirinç Makineleri", "Pirinç Araçları", "Şeker Kamışı Makineleri", "Şeker Kamışı Araçları", "Pamuk Makinaları", "Pamuk Araçları"]}, {"icon": "🍇", "name": "Üzüm ve Zeytin", "subs": ["Zeytin Biçerdöverleri", "Üzüm Biçerdöverleri", "Üzüm Araçları"]}, {"icon": "🐄", "name": "Hayvancılık", "subs": ["Yem Mikserleri", "Saman Üfleyiciler", "Hayvan Römorkları", "Tanker Römorkları"]}, {"icon": "🏗️", "name": "Yükleyiciler", "subs": ["Ön Yükleyiciler", "Teleskobik yükleyiciler", "Mini Yükleyiciler", "Tekerlekli Yükleyiciler", "Forkliftler"]}, {"icon": "🪵", "name": "Ormancılık", "subs": ["Tomruk Makineleri", "Ormancılık Ekipmanları"]}, {"icon": "🚧", "name": "Bayındırlık İşleri", "subs": ["Bayındırlık Makinaları", "Bayındırlık Araçları"]}, {"icon": "📦", "name": "Çeşitli", "subs": ["Diğer Modlar", "Scriptler", "Ağırlıklar", "DLC", "Prefab (i3d)", "Oyun Güncellemeleri", "Gölgelendiriciler", "Dokular", "Paletler ve Bigbagler", "Dolap", "El aletleri"]}, {"icon": "🏠", "name": "Binalar", "subs": ["Barakalar", "Silolar ve Uzantılar", "Tanklar", "Evler", "İnşa edilebilir malzemeler", "Diğer Binalar"]}, {"icon": "🐖", "name": "Hayvanlar", "subs": ["İnekler", "Domuzlar", "Koyunlar ve Keçiler", "Tavuklar", "Atlar", "Arılar", "Diğer Hayvanlar"]}, {"icon": "🏭", "name": "Üretim Zincirleri", "subs": ["Fabrikalar", "Satış Noktaları", "Seralar", "Yetiştirme", "Jeneratörler"]}, {"icon": "🌳", "name": "Dekorasyonlar", "subs": ["Çitler", "Işıklar", "Diğer Süslemeler"]}, {"icon": "🗺️", "name": "Haritalar", "subs": ["Avrupa Haritaları", "Kuzey Amerika Haritaları", "Güney Amerika Haritaları", "Asya Haritaları", "Diğer Haritalar"]}];
+const LEGACY_CATS = {"Traktör": "Traktörler", "Biçerdöver": "Biçerdöver ve Yem Hasadı", "Balya": "Balyalar", "Ekipman": "Tarla Makineleri", "Harita": "Haritalar", "Dorse": "Fragmanlar", "Gübreleme ve İlaçlama": "Gübreleme ve İlaçlama", "Çayır ve Ot Hasadı": "Çayır ve Ot Hasadı", "Tarla Makineleri": "Tarla Makineleri", "Kök Bitkileri": "Kök bitkileri", "Hayvancılık": "Hayvancılık", "Ormancılık": "Ormancılık", "Hayvanlar": "Hayvanlar", "Üretim Zincirleri": "Üretim Zincirleri", "Saha Çalışması": "Tarla Makineleri", "Döllenme": "Gübreleme ve İlaçlama", "Otlak": "Çayır ve Ot Hasadı", "Üreme": "Hayvancılık", "Günlüğe kaydetme": "Ormancılık", "Kalemler": "Hayvanlar", "Yapımlar": "Üretim Zincirleri"};
+const CAT_ALIAS = {"Başlık Dorseleri": "Başlık Fragmanları", "Standart Dorseler": "Fragmanlar", "Alçak Yükleyici Dorseler": "Alçak Yükleyici Römorklar", "Yarı Dorseler": "Yarı Römorklar", "Derin Yırtıcılar": "Dipkazanlar", "Dikim Makineleri": "Dikim Makineleri", "Ekim Makineleri": "Ekme makineleri", "Beher Makineleri": "Beher makineleri", "Sıvı Gübre Tankları": "Bulamaç Tankları", "Gübre Serpme Makineleri": "Gübre Serpme Makinaları", "Ot Temizleme Makineleri": "Ot temizleme makineleri", "Ot Sıralama Makineleri": "Ot Sıralama Makineleri", "Ot Çevirme Makineleri": "Ot Çevirme Makineleri", "Biçme Makineleri": "Biçme makineleri", "Sap Parçalama Makineleri": "Sap parçalama makinaları", "Kare Balya Makineleri": "Kare Balya Makinaları", "Yuvarlak Balya Makineleri": "Yuvarlak Balya Makinaları", "Balya Sarma Makineleri": "Balya Sarma Makinaları", "Balya Düz Yataklı Dorseler": "Balya Düz Yataklı Römorklar", "Pamuk Makineleri": "Pamuk Makinaları", "Hayvan Dorseleri": "Hayvan Römorkları", "Tanker Dorseleri": "Tanker Römorkları", "Teleskopik Yükleyiciler": "Teleskobik yükleyiciler", "Ormancılık Ekipmanları": "Ormancılık Ekipmanları", "Bayındırlık Makineleri": "Bayındırlık Makinaları", "Scriptler": "Scriptler", "Prefab (i3d)": "Prefab (i3d)", "El Aletleri": "El aletleri", "İnşa Edilebilir Yapılar": "İnşa edilebilir malzemeler", "Çitler": "Çitler", "Ot tırpanları": "Ot Sıralama Makineleri", "Ot toplayıcılar": "Ot Çevirme Makineleri", "Diptopacılar": "Dipkazanlar", "Yetiştiriciler": "Dikim Makineleri", "Günlük Uygulamaları": "Ormancılık Ekipmanları", "Tekrarlamak": "Prefab (i3d)", "Eskrim": "Çitler", "Komut dosyaları": "Scriptler"};
+const BG_BY_MAIN = {"Traktörler":"tractor-bg","Biçerdöver ve Yem Hasadı":"harvester-bg","Fragmanlar":"trailer-bg","Balyalar":"bale-bg","Haritalar":"map-bg"};
 function catInfo(value) {
   if (LEGACY_CATS[value]) return { main: LEGACY_CATS[value], sub: "" };
-  for (const g of CATEGORY_TREE) {
-    if (g.name === value) return { main: g.name, sub: "" };
-    if (g.subs.includes(value)) return { main: g.name, sub: value };
-  }
+  value = CAT_ALIAS[value] || value;
+  for (const g of CATEGORY_TREE) if (g.subs.includes(value)) return { main: g.name, sub: value };
+  for (const g of CATEGORY_TREE) if (g.name === value) return { main: g.name, sub: "" };
   return { main: "", sub: "" };
 }
 let subCategory = 'Tümü', sortMode = 'new', brandFilter = 'Tümü';
@@ -2910,31 +2910,31 @@ const upSubmit = document.getElementById("upSubmit");
 const CAT_RULES = [
   [/beet/,"Pancar Biçerdöverleri"],[/potato/,"Patates Biçerdöverleri"],[/spinach/,"Ispanak Hasat Makineleri"],
   [/greenbean/,"Yeşil Fasulye Biçerdöverleri"],[/peaharvester|^peas?$/,"Bezelye Biçerdöverleri"],[/vegetable/,"Sebze Biçerdöverleri"],
-  [/sugarcane/,"Şeker Kamışı Makineleri"],[/cotton/,"Pamuk Makineleri"],[/(^|[^a-z])rice/,"Pirinç Makineleri"],
+  [/sugarcane/,"Şeker Kamışı Makineleri"],[/cotton/,"Pamuk Makinaları"],[/(^|[^a-z])rice/,"Pirinç Makineleri"],
   [/grape/,"Üzüm Biçerdöverleri"],[/olive/,"Zeytin Biçerdöverleri"],
   [/forwarder|logger|loggingtruck|woodtruck/,"Tomruk Makineleri"],[/forestry|chipper/,"Ormancılık Ekipmanları"],
-  [/forageharvestercutter|forageheader/,"Kesici Başlıkları"],[/cuttertrailer|headertrailer/,"Başlık Dorseleri"],
+  [/forageharvestercutter|forageheader/,"Kesici Başlıkları"],[/cuttertrailer|headertrailer/,"Başlık Fragmanları"],
   [/forageharvester/,"Yem Biçerdöverleri"],[/cutter|header/,"Kesici Başlıkları"],[/combine|harvester/,"Biçerdöverler"],
   [/tractorss|smalltractor/,"Küçük Traktörler"],[/tractorsl|largetractor/,"Büyük Traktörler"],[/tractor/,"Orta Boy Traktörler"],
-  [/balewrapper|wrapper/,"Balya Sarma Makineleri"],[/baleloader|balefeeder|balebed|baletrailer/,"Balya Düz Yataklı Dorseler"],
-  [/squarebal/,"Kare Balya Makineleri"],[/baler/,"Yuvarlak Balya Makineleri"],
+  [/balewrapper|wrapper/,"Balya Sarma Makinaları"],[/baleloader|balefeeder|balebed|baletrailer/,"Balya Düz Yataklı Römorklar"],
+  [/squarebal/,"Kare Balya Makinaları"],[/baler/,"Yuvarlak Balya Makinaları"],
   [/stone/,"Taş Toplayıcılar"],[/windrower|swather|rake/,"Ot Sıralama Makineleri"],[/tedder/,"Ot Çevirme Makineleri"],
-  [/mower/,"Biçme Makineleri"],[/mulcher|chopper/,"Sap Parçalama Makineleri"],
-  [/plow/,"Pulluklar"],[/cultivator/,"Kültivatörler"],[/subsoiler/,"Derin Yırtıcılar"],[/harrow/,"Döner Tırmıklar"],
-  [/planter/,"Dikim Makineleri"],[/seeder|drill/,"Ekim Makineleri"],[/roller/,"Silindirler"],[/weeder|hoe/,"Ot Temizleme Makineleri"],
-  [/slurry|liquidmanure/,"Sıvı Gübre Tankları"],[/manure/,"Gübre Dağıtıcılar"],[/fertilizer|lime/,"Gübre Serpme Makineleri"],[/sprayer/,"Püskürtücüler"],
-  [/mixer/,"Yem Mikserleri"],[/blower/,"Saman Üfleyiciler"],[/livestocktrailer|animaltrailer/,"Hayvan Dorseleri"],[/tanker|watertrailer|liquidtrailer/,"Tanker Dorseleri"],
-  [/telehandler/,"Teleskopik Yükleyiciler"],[/skidsteer|miniloader/,"Mini Yükleyiciler"],[/wheelloader/,"Tekerlekli Yükleyiciler"],
+  [/mower/,"Biçme makineleri"],[/mulcher|chopper/,"Sap parçalama makinaları"],
+  [/plow/,"Pulluklar"],[/cultivator/,"Kültivatörler"],[/subsoiler/,"Dipkazanlar"],[/harrow/,"Döner Tırmıklar"],
+  [/planter/,"Dikim Makineleri"],[/seeder|drill/,"Ekme makineleri"],[/roller/,"Silindirler"],[/weeder|hoe/,"Ot temizleme makineleri"],
+  [/slurry|liquidmanure/,"Bulamaç Tankları"],[/manure/,"Gübre Dağıtıcılar"],[/fertilizer|lime/,"Gübre Serpme Makinaları"],[/sprayer/,"Püskürtücüler"],
+  [/mixer/,"Yem Mikserleri"],[/blower/,"Saman Üfleyiciler"],[/livestocktrailer|animaltrailer/,"Hayvan Römorkları"],[/tanker|watertrailer|liquidtrailer/,"Tanker Römorkları"],
+  [/telehandler/,"Teleskobik yükleyiciler"],[/skidsteer|miniloader/,"Mini Yükleyiciler"],[/wheelloader/,"Tekerlekli Yükleyiciler"],
   [/forklift/,"Forkliftler"],[/loader/,"Ön Yükleyiciler"],
-  [/lowloader|lowbed/,"Alçak Yükleyici Dorseler"],[/semitrailer/,"Yarı Dorseler"],[/augerwagon|grainwagon/,"Burgu Vagonları"],
-  [/foragewagon|loaderwagon/,"Yem Vagonları"],[/trailer/,"Standart Dorseler"],
+  [/lowloader|lowbed/,"Alçak Yükleyici Römorklar"],[/semitrailer/,"Yarı Römorklar"],[/augerwagon|grainwagon/,"Burgu Vagonları"],
+  [/foragewagon|loaderwagon/,"Yem Vagonları"],[/trailer/,"Fragmanlar"],
   [/truck/,"Kamyonlar"],[/^cars?$/,"Arabalar"],[/vehicle/,"Diğer Araçlar"],
-  [/construction|excavator|bulldozer|roadroller/,"Bayındırlık Makineleri"],
+  [/construction|excavator|bulldozer|roadroller/,"Bayındırlık Makinaları"],
   [/cow|cattle/,"İnekler"],[/pig/,"Domuzlar"],[/sheep|goat/,"Koyunlar ve Keçiler"],[/chicken/,"Tavuklar"],[/horse/,"Atlar"],[/(^|[^a-z])bees?/,"Arılar"],
   [/silo/,"Silolar ve Uzantılar"],[/greenhouse/,"Seralar"],[/shed|barn/,"Barakalar"],[/house/,"Evler"],[/generator|solar|windturbine/,"Jeneratörler"],
   [/production|factory/,"Fabrikalar"],[/sellingstation|sellpoint/,"Satış Noktaları"],[/tank/,"Tanklar"],
   [/fence/,"Çitler"],[/light/,"Işıklar"],[/decor/,"Diğer Süslemeler"],[/building/,"Diğer Binalar"],
-  [/pallet|bigbag/,"Paletler ve Bigbagler"],[/weight/,"Ağırlıklar"],[/handtool/,"El Aletleri"],[/cabinet|wardrobe/,"Dolap"]
+  [/pallet|bigbag/,"Paletler ve Bigbagler"],[/weight/,"Ağırlıklar"],[/handtool/,"El aletleri"],[/cabinet|wardrobe/,"Dolap"]
 ];
 function matchCat(s) {
   s = (s || "").toLowerCase();
@@ -4979,60 +4979,202 @@ body.k-lock .fs-ad-sticky{display:none!important}
 })();
 </script>
 <script>
-/* Oyun linki: admin her oyun için (FS26/FS23/FS20) indirme linkini kaydeder, herkes menüden açar. */
+/* Oyun linkleri: admin birden fazla indirme linki ekler; herkes menüdeki "Oyun Linki"ne basınca doğrudan indirme linkine gider. */
 (function(){
-  var cache = {}, loaded = false;
+  var KEY = "game_links", links = [], loaded = false;
   function db(){ return typeof supabaseClient !== "undefined" ? supabaseClient : null; }
   function note(t){ try { if (typeof showToast === "function") showToast(t); } catch (_) {} }
-  function game(){ try { return (typeof subGame !== "undefined" && subGame) || "FS26"; } catch (_) { return "FS26"; } }
+  function esc2(s){ return String(s == null ? "" : s).replace(/[&<>"]/g, function(c){ return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  function okUrl(u){ return /^https?:\/\/\S+$/i.test(u || ""); }
   async function load(){
     var c = db(); if (!c) return;
     try {
-      var r = await c.from("site_settings").select("key,value").like("key", "game_link_%");
-      if (!r.error && r.data) { r.data.forEach(function(x){ cache[x.key] = x.value || ""; }); loaded = true; }
+      var r = await c.from("site_settings").select("key,value").in("key", [KEY, "game_link_FS26"]);
+      if (r.error || !r.data) return;
+      var list = [], old = "";
+      r.data.forEach(function(x){
+        if (x.key === KEY) { try { var a = JSON.parse(x.value || "[]"); if (Array.isArray(a)) list = a; } catch (_) {} }
+        else if (x.key === "game_link_FS26") old = x.value || "";
+      });
+      if (!list.length && okUrl(old)) list = [{ title: "Oyunu indir", url: old }];
+      links = list.filter(function(l){ return l && okUrl(l.url); }).slice(0, 12);
+      loaded = true;
     } catch (_) {}
   }
   load();
   function close(){ var m = document.getElementById("glModal"); if (m) m.remove(); }
-  function esc2(s){ return String(s || "").replace(/[&<>"]/g, function(c){ return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
-  function modal(g){
+  function shell(inner){
     close();
-    var key = "game_link_" + g, cur = cache[key] || "";
     var m = document.createElement("div"); m.id = "glModal";
     m.style.cssText = "position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.7);display:flex;align-items:center;justify-content:center;padding:16px";
-    m.innerHTML = '<div style="background:#161d18;border:1px solid #7ee000;border-radius:16px;padding:18px;max-width:420px;width:100%;color:#e8efe8">'
-      + '<h3 style="margin:0 0 6px">🎮 Kullandığım oyun linki</h3>'
-      + '<p style="margin:0 0 10px;color:#8f998f;font-size:14px">Oyuncular menüdeki "Oyun Linki" butonuna basınca bu adres açılır. Sadece sen değiştirebilirsin.</p>'
-      + '<input id="glInput" type="url" placeholder="https://..." value="' + esc2(cur) + '" style="width:100%;padding:12px;border-radius:10px;border:1px solid #344037;background:#0e130f;color:#fff;box-sizing:border-box">'
-      + '<div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap"><button class="x-btn" id="glSave">Kaydet</button>'
-      + '<button class="x-btn" id="glOpen" style="background:#2c3830;color:#e8efe8">Aç</button>'
-      + '<button class="x-btn" id="glClear" style="background:#3a2020;color:#ff9a9a">Sil</button>'
-      + '<button class="x-btn" id="glClose" style="background:#2c3830;color:#e8efe8">Kapat</button></div></div>';
-    document.body.appendChild(m);
-    var inp = m.querySelector("#glInput");
+    m.innerHTML = '<div style="background:#161d18;border:1px solid #7ee000;border-radius:16px;padding:18px;max-width:440px;width:100%;max-height:85vh;overflow:auto;color:#e8efe8">' + inner + '</div>';
     m.addEventListener("click", function(e){ if (e.target === m) close(); });
-    m.querySelector("#glClose").onclick = close;
-    m.querySelector("#glOpen").onclick = function(){ var v = inp.value.trim(); if (/^https?:\/\//i.test(v)) window.open(v, "_blank", "noopener"); };
-    async function save(val){
-      var c = db(); if (!c) return;
-      var r = val ? await c.from("site_settings").upsert({ key: key, value: val, updated_at: new Date().toISOString() }) : await c.from("site_settings").delete().eq("key", key);
-      if (r.error) { note("Kaydedilemedi: " + r.error.message); return; }
-      cache[key] = val; note(val ? "Oyun linki kaydedildi." : "Oyun linki silindi."); close();
-    }
-    m.querySelector("#glSave").onclick = function(){ var v = inp.value.trim(); if (!/^https?:\/\/\S+$/i.test(v)) { note("Geçerli bir link yaz (https://...)"); return; } save(v); };
-    m.querySelector("#glClear").onclick = function(){ save(""); };
+    document.body.appendChild(m); return m;
   }
-  var KEYG = "FS26";
+  /* herkes: link listesi, her biri doğrudan indirme linki */
+  function listModal(){
+    var rows = links.map(function(l){
+      return '<a href="' + esc2(l.url) + '" target="_blank" rel="noopener" style="display:block;background:#7ee000;color:#10170b;font-weight:800;border-radius:10px;padding:13px;margin:8px 0;text-align:center;text-decoration:none">⬇ ' + esc2(l.title || "İndir") + '</a>';
+    }).join("");
+    var m = shell('<h3 style="margin:0 0 6px">🎮 Oyun linkleri</h3>' + rows + '<button class="x-btn" id="glClose" style="background:#2c3830;color:#e8efe8;margin-top:6px">Kapat</button>');
+    m.querySelector("#glClose").onclick = close;
+    m.querySelectorAll("a").forEach(function(a){ a.addEventListener("click", function(){ setTimeout(close, 200); }); });
+  }
+  /* admin: ekle / düzenle / sil */
+  function adminModal(){
+    var work = links.map(function(l){ return { title: l.title || "", url: l.url || "" }; });
+    var m = shell('<h3 style="margin:0 0 6px">🎮 Oyun linkleri (sadece sen düzenlersin)</h3>'
+      + '<p style="margin:0 0 10px;color:#8f998f;font-size:14px">Tek link varsa oyuncu butona basınca direkt o linke gider. Birden fazlaysa liste açılır, her biri doğrudan indirme linkidir.</p>'
+      + '<div id="glRows"></div>'
+      + '<div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap"><button class="x-btn" id="glAdd" style="background:#2c3830;color:#e8efe8">+ Link ekle</button>'
+      + '<button class="x-btn" id="glSave">Kaydet</button><button class="x-btn" id="glClose" style="background:#2c3830;color:#e8efe8">Kapat</button></div>');
+    var box = m.querySelector("#glRows");
+    var st = 'width:100%;padding:11px;border-radius:10px;border:1px solid #344037;background:#0e130f;color:#fff;box-sizing:border-box;margin-top:6px';
+    function draw(){
+      box.innerHTML = work.length ? "" : '<p style="color:#8f998f">Henüz link yok. "+ Link ekle" ile ekle.</p>';
+      work.forEach(function(l, i){
+        var d = document.createElement("div"); d.style.cssText = "border:1px solid #2c3830;border-radius:12px;padding:10px;margin-bottom:8px";
+        d.innerHTML = '<input data-t placeholder="Başlık (örn: FS26 Oyun)" value="' + esc2(l.title) + '" style="' + st + ';margin-top:0">'
+          + '<input data-u type="url" placeholder="https://indirme-linki" value="' + esc2(l.url) + '" style="' + st + '">'
+          + '<button class="x-del" data-x style="margin-top:6px">🗑 Sil</button>';
+        d.querySelector("[data-t]").oninput = function(e){ work[i].title = e.target.value; };
+        d.querySelector("[data-u]").oninput = function(e){ work[i].url = e.target.value; };
+        d.querySelector("[data-x]").onclick = function(){ work.splice(i, 1); draw(); };
+        box.appendChild(d);
+      });
+    }
+    draw();
+    m.querySelector("#glAdd").onclick = function(){ if (work.length >= 12) { note("En fazla 12 link."); return; } work.push({ title: "", url: "" }); draw(); };
+    m.querySelector("#glClose").onclick = close;
+    m.querySelector("#glSave").onclick = async function(){
+      var out = [];
+      for (var i = 0; i < work.length; i++) {
+        var u = (work[i].url || "").trim(), t = (work[i].title || "").trim();
+        if (!u && !t) continue;
+        if (!okUrl(u)) { note((i + 1) + ". link geçersiz (https://... olmalı)"); return; }
+        out.push({ title: t || "İndir", url: u });
+      }
+      var c = db(); if (!c) return;
+      var r = out.length ? await c.from("site_settings").upsert({ key: KEY, value: JSON.stringify(out), updated_at: new Date().toISOString() }) : await c.from("site_settings").delete().eq("key", KEY);
+      if (r.error) { note("Kaydedilemedi: " + r.error.message); return; }
+      links = out; note("Oyun linkleri kaydedildi."); close();
+    };
+  }
   var btn = document.getElementById("navGameLink");
   if (!btn) return;
   btn.addEventListener("click", async function(){
     if (!loaded) await load();
-    var link = cache["game_link_" + KEYG] || "";
     try { if (typeof closeNav === "function") closeNav(); } catch (_) {}
-    if (typeof isAdmin !== "undefined" && isAdmin) { modal(KEYG); return; }
-    if (link && /^https?:\/\//i.test(link)) { window.open(link, "_blank", "noopener"); return; }
-    note("Oyun linki henüz eklenmedi.");
+    if (typeof isAdmin !== "undefined" && isAdmin) { adminModal(); return; }
+    if (!links.length) { note("Oyun linki henüz eklenmedi."); return; }
+    if (links.length === 1) { window.open(links[0].url, "_blank", "noopener"); return; }
+    listModal();
   });
+})();
+</script>
+<script>
+/* Kategori penceresi: kingmods gibi büyük resimli kartlar (resim = o kategorideki modun kapak fotoğrafı). */
+(function(){
+  if (typeof catListHTML !== "function") return;
+  var st = document.createElement("style");
+  st.textContent = ".cat-list{gap:12px}"
+    + ".kc{position:relative;height:150px;border-radius:20px!important;overflow:hidden;display:flex!important;flex-direction:column;align-items:flex-start!important;justify-content:flex-end;text-align:left;padding:16px 18px!important;border:1px solid #2c3830!important;background:#141a16 var(--bg) center/cover no-repeat!important;color:#fff;cursor:pointer;gap:2px!important}"
+    + ".kc:before{content:'';position:absolute;inset:0;background:linear-gradient(0deg,rgba(0,0,0,.82) 0%,rgba(0,0,0,.25) 60%,rgba(0,0,0,.35) 100%)}"
+    + ".kc>*{position:relative}.kc .kc-n{font-size:14px;font-weight:500;color:#e4ece4;margin:0}.kc strong{font-size:24px;font-weight:900;line-height:1.15;letter-spacing:-.3px}"
+    + ".kc .kc-ic{position:absolute;top:12px;right:16px;font-size:26px;opacity:.9}.kc em{position:absolute!important;right:16px;bottom:16px;font-style:normal;font-size:26px;color:#7ee000}"
+    + ".cl-subs{padding-left:0!important;gap:12px!important;margin-top:12px}.cl-subs .kc{height:120px}.cl-subs .kc strong{font-size:20px}"
+    + ".cl-group{display:flex;flex-direction:column}"
+    + ".kc-top{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:6px}.kc-pill{background:#222a24;border-radius:999px;padding:9px 16px;font-weight:800;font-size:15px;color:#cfd8cf}"
+    + ".kc-all{display:inline-flex!important;gap:8px;align-items:center;background:#1d2620!important;border:1px solid #344037!important;border-radius:999px!important;padding:9px 16px!important;color:#fff;font-weight:800;font-size:15px;width:auto!important}.kc-all b{color:#7ee000}"
+    + ".kc-gh{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin:26px 0 2px}.kc-gh h2{margin:0;font-size:30px;font-weight:900;letter-spacing:-.5px;color:#fff;line-height:1.1}"
+    + ".kc-go{display:inline-flex!important;align-items:center;background:#7d9000!important;border:0!important;border-radius:999px!important;padding:13px 20px!important;color:#fff;font-weight:800;font-size:15px;width:auto!important;cursor:pointer}";
+  document.head.appendChild(st);
+  /* İstersen her kategori için kendi resim adresini buraya yaz, örn: "Traktörler": "https://.../traktor.jpg" */
+  var CAT_IMG = {};
+  var used = {};
+  function cover(list){
+    var first = "";
+    for (var i = 0; i < list.length; i++) {
+      var im = (typeof modImages !== "undefined" && modImages[list[i].dataset.id]) || [];
+      for (var k = 0; k < im.length && k < 6; k++) {
+        var u = String(im[k]).replace(/['"()\s]/g, encodeURIComponent);
+        if (!first) first = u;
+        if (!used[u]) { used[u] = 1; return u; }
+      }
+    }
+    return first;
+  }
+  function card(cls, attrs, list, title, count, icon, chev, key){
+    var c = (key && CAT_IMG[key]) ? String(CAT_IMG[key]).replace(/['"()\s]/g, encodeURIComponent) : cover(list);
+    var ed = (key && typeof isAdmin !== "undefined" && isAdmin) ? '<span class="kc-ed" data-edcat="' + String(key).replace(/"/g, "&quot;") + '">📷</span>' : "";
+    return '<button class="' + cls + ' kc" ' + attrs + (c ? ' style="--bg:url(\'' + c + '\')"' : '') + '>' + ed
+      + (icon ? '<span class="kc-ic">' + icon + '</span>' : '') + '<small class="kc-n">' + count + ' mod</small><strong>' + title + '</strong>' + (chev ? '<em>›</em>' : '') + '</button>';
+  }
+  async function loadImgs(){
+    try {
+      var r = await supabaseClient.from("site_settings").select("value").eq("key", "cat_images").maybeSingle();
+      if (r.data && r.data.value) { var o = JSON.parse(r.data.value); Object.keys(o).forEach(function(k){ if (/^https?:\/\//i.test(o[k])) CAT_IMG[k] = o[k]; }); }
+    } catch (_) {}
+  }
+  loadImgs();
+  function say(t){ try { showToast(t); } catch (_) {} }
+  function editor(key){
+    var old = document.getElementById("kcModal"); if (old) old.remove();
+    var m = document.createElement("div"); m.id = "kcModal";
+    m.style.cssText = "position:fixed;inset:0;z-index:100000;background:rgba(0,0,0,.75);display:flex;align-items:center;justify-content:center;padding:16px";
+    m.innerHTML = '<div style="background:#161d18;border:1px solid #7ee000;border-radius:16px;padding:18px;max-width:420px;width:100%;color:#e8efe8">'
+      + '<h3 style="margin:0 0 8px">📷 ' + String(key).replace(/[<>&]/g, "") + ' resmi</h3>'
+      + '<input id="kcUrl" type="url" placeholder="Resim adresi (https://...)" style="width:100%;padding:12px;border-radius:10px;border:1px solid #344037;background:#0e130f;color:#fff;box-sizing:border-box">'
+      + '<p style="margin:10px 0 4px;color:#8f998f;font-size:13px">veya telefondan seç:</p><input id="kcFile" type="file" accept="image/*" style="width:100%;color:#e8efe8">'
+      + '<div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap"><button class="x-btn" id="kcSave">Kaydet</button>'
+      + '<button class="x-btn" id="kcDel" style="background:#3a2020;color:#ff9a9a">Resmi kaldır</button><button class="x-btn" id="kcX" style="background:#2c3830;color:#e8efe8">Kapat</button></div></div>';
+    document.body.appendChild(m);
+    var url = m.querySelector("#kcUrl"); url.value = CAT_IMG[key] || "";
+    m.addEventListener("click", function(e){ if (e.target === m) m.remove(); });
+    m.querySelector("#kcX").onclick = function(){ m.remove(); };
+    async function persist(next){
+      var all = Object.assign({}, CAT_IMG); if (next) all[key] = next; else delete all[key];
+      var r = await supabaseClient.from("site_settings").upsert({ key: "cat_images", value: JSON.stringify(all), updated_at: new Date().toISOString() });
+      if (r.error) { say("Kaydedilemedi: " + r.error.message); return false; }
+      if (next) CAT_IMG[key] = next; else delete CAT_IMG[key];
+      m.remove(); say("Kategori resmi güncellendi.");
+      try { if (typeof renderCatModal === "function") renderCatModal(); } catch (_) {}
+      return true;
+    }
+    m.querySelector("#kcDel").onclick = function(){ persist(""); };
+    m.querySelector("#kcSave").onclick = async function(){
+      var f = m.querySelector("#kcFile").files[0], u = url.value.trim();
+      if (f) {
+        try {
+          var blob = typeof resizeImage === "function" ? await resizeImage(f, 900) : f;
+          var path = currentUid + "/catimg/" + Date.now() + ".jpg";
+          var up = await supabaseClient.storage.from("mods").upload(path, blob, { contentType: blob.type || "image/jpeg" });
+          if (up.error) { say("Yüklenemedi: " + up.error.message); return; }
+          u = supabaseClient.storage.from("mods").getPublicUrl(path).data.publicUrl;
+        } catch (e) { say("Yüklenemedi: " + (e && e.message || e)); return; }
+      }
+      if (!/^https?:\/\//i.test(u)) { say("Resim adresi ya da dosya seç."); return; }
+      persist(u);
+    };
+  }
+  document.addEventListener("click", function(e){
+    var b = e.target.closest && e.target.closest(".kc-ed"); if (!b) return;
+    e.stopPropagation(); e.preventDefault(); editor(b.getAttribute("data-edcat"));
+  }, true);
+  catListHTML = function(g){
+    used = {};
+    var pool = cards.filter(function(c){ return g === "Tümü" || c.dataset.game === g; });
+    var body = "", n = 0, fmt = function(x){ return Number(x).toLocaleString("tr-TR"); };
+    CATEGORY_TREE.forEach(function(gr){
+      var inMain = pool.filter(function(c){ return catInfo(c.dataset.category).main === gr.name; });
+      if (!inMain.length) return;
+      var subs = gr.subs.map(function(x){ return [x, inMain.filter(function(c){ return catInfo(c.dataset.category).sub === x; })]; }).filter(function(x){ return x[1].length > 0; });
+      if (!subs.length) { n++; body += card("cl-main", 'data-main="' + esc(gr.name) + '" data-has-subs="0"', inMain, esc(gr.name), inMain.length, gr.icon, false, gr.name); return; }
+      body += '<div class="kc-gh"><h2>' + esc(gr.name) + '</h2><button class="cl-main kc-go" data-main="' + esc(gr.name) + '" data-has-subs="0">Tüm ' + fmt(inMain.length) + ' modu görüntüle →</button></div>';
+      subs.forEach(function(x){ n++; body += card("cl-sub", 'data-main="' + esc(gr.name) + '" data-sub="' + esc(x[0]) + '"', x[1], esc(x[0]), x[1].length, "", false, x[0]); });
+    });
+    return '<div class="kc-top"><span class="kc-pill">' + n + ' kategori</span><button class="cl-main kc-all" data-main="Tümü">Tüm modlar <b>' + fmt(pool.length) + '</b></button></div>' + body;
+  };
 })();
 </script>
 <script>
