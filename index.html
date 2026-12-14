@@ -5926,4 +5926,69 @@ var s=document.createElement('script');s.src='https://translate.google.com/trans
 })();
 </script>
 
+<style>
+#catModalGames[hidden]{display:none}
+#catModalList .bk{position:relative;display:block;width:100%;height:150px;flex:none;overflow:hidden;border:1px solid #ffffff22;border-radius:22px;padding:0;margin:0 0 12px;background:#161c17;color:#fff;font:inherit;text-align:left;cursor:pointer}
+.bk .bk-bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.75}
+.bk .bk-sh{position:absolute;inset:0;background:linear-gradient(180deg,transparent 25%,var(--bc) 100%)}
+.bk .bk-t{position:absolute;left:18px;right:108px;bottom:14px;text-shadow:0 1px 6px #000a}
+.bk .bk-t small{display:block;font-size:13px}.bk .bk-t strong{display:block;font-size:22px;line-height:1.15;overflow-wrap:anywhere}
+.bk .bk-l{position:absolute;right:14px;bottom:14px;width:82px;height:82px;border-radius:14px;background:#efefef;display:flex;align-items:center;justify-content:center;padding:8px}
+.bk .bk-l.dark{background:#171b18}
+.bk .bk-l img{width:100%;height:100%;object-fit:contain}.bk .bk-l b{font-size:36px;color:#1b241e}
+</style>
+<script>
+/* Markalar: KingMods tarzı kartlar. Logolar index.html'in yanındaki logos.zip'ten okunur. */
+(function(){
+  var NAMES={masseyferguson:'Massey Ferguson',newholland:'New Holland',johndeere:'John Deere',caseih:'Case IH',claas:'CLAAS',deutzfahr:'Deutz-Fahr',jcb:'JCB',poettinger:'Pöttinger',vaederstad:'Väderstad',ugurlu:'Uğurlu',mehmetsimseker:'Mehmet Şimşeker',mercedesbenz:'Mercedes-Benz',man:'MAN'};
+  var COLORS={johndeere:'#2f7d32',claas:'#a9b400',caseih:'#9b1c2c',newholland:'#0f3a99',fendt:'#3f6b1f',masseyferguson:'#a5121f',krone:'#0b6b3a',lizard:'#4e8a22',nordsten:'#8f1420',kubota:'#c4561a',deutzfahr:'#3d8b2f',valtra:'#9d1c1c',kuhn:'#b01d24',lemken:'#1d4f9c',erkunt:'#a3141c'};
+  var zip, urls={};
+  function loadZip(){
+    if(!zip) zip=fetch('logos.zip').then(function(r){if(!r.ok) throw 0; return r.arrayBuffer()}).then(function(b){return JSZip.loadAsync(b)}).catch(function(){zip=null; return null});
+    return zip;
+  }
+  async function logoUrl(s){
+    if(urls[s]) return urls[s];
+    var z=window.JSZip?await loadZip():null, f=z&&(z.file('logos/'+s+'.png')||z.file(s+'.png'));
+    return f ? (urls[s]=URL.createObjectURL(new Blob([await f.async('arraybuffer')],{type:'image/png'}))) : 'logos/'+s+'.png';
+  }
+  /* Beyaz/açık renkli logo açık kutuda kaybolmasın */
+  function isLight(img){
+    try{var c=document.createElement('canvas');c.width=48;c.height=24;var x=c.getContext('2d');x.drawImage(img,0,0,48,24);
+      var d=x.getImageData(0,0,48,24).data,n=0,w=0;
+      for(var i=0;i<d.length;i+=4) if(d[i+3]>128){n++; if(.3*d[i]+.6*d[i+1]+.1*d[i+2]>185) w++;}
+      return n>0&&w/n>.25;}catch(e){return false}
+  }
+  var oldName=brandName;
+  brandName=function(b){return NAMES[String(b).toLowerCase().replace(/[^a-z0-9]/g,'')]||oldName(b)};
+  function title(t){var h=catModalList.parentElement.querySelector('h2');if(h)h.textContent=t}
+  openBrands=function(){
+    var t={};
+    cards.filter(function(c){return c.dataset.game===subGame&&c.dataset.brand}).forEach(function(c){
+      var b=c.dataset.brand, o=t[b]||(t[b]={n:0,img:''}), im=c.querySelector('.mod-image img');
+      o.n++; if(!o.img&&im) o.img=im.getAttribute('src')||'';
+    });
+    var list=Object.entries(t).sort(function(a,b){return b[1].n-a[1].n});
+    closeNav();
+    if(!list.length){showToast(subGame+' için marka bilgisi olan mod henüz yok.');return}
+    catModalGame=subGame; document.getElementById('catModalGames').hidden=true; title('Markalar');
+    catModalList.innerHTML=list.map(function(x){
+      var s=x[0].toLowerCase().replace(/[^a-z0-9]/g,''), name=brandName(x[0]);
+      return '<button class="cl-main bk" data-brand="'+esc(x[0])+'" style="--bc:'+(COLORS[s]||'#2c4a30')+'">'
+        +(x[1].img?'<img class="bk-bg" alt="" loading="lazy" src="'+esc(x[1].img)+'">':'')
+        +'<span class="bk-sh"></span><span class="bk-t"><small>'+x[1].n+' mod</small><strong>'+esc(name)+'</strong></span>'
+        +'<span class="bk-l" data-s="'+s+'"><b>'+esc(name.charAt(0))+'</b></span></button>';
+    }).join('');
+    catModal.hidden=false;
+    catModalList.querySelectorAll('.bk-l').forEach(async function(box){
+      var img=new Image(); img.alt='';
+      img.onload=function(){box.classList.toggle('dark',isLight(img));box.replaceChildren(img)};
+      img.src=await logoUrl(box.dataset.s);
+    });
+  };
+  /* Kategoriler açılınca başlık geri gelsin */
+  var games=document.getElementById('catModalGames');
+  new MutationObserver(function(){if(!games.hidden) title('Kategoriler')}).observe(games,{attributes:true,attributeFilter:['hidden']});
+})();
+</script>
 </body></html>
