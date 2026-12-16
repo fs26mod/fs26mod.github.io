@@ -46,7 +46,7 @@ function add(src,zone,delay,extra){setTimeout(function(){var s=document.createEl
 </script>
 <meta name="twitter:title" content="FS26 MOD | Farming Simulator 26 Modları">
 <meta name="twitter:description" content="Android için Farming Simulator 20, 23 ve 26 modları tek adreste.">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"FS26 MOD","alternateName":["FS26MOD","FS26 MOD Farming Simulator"],"url":"https://fs26mod.github.io/","inLanguage":"tr","publisher":{"@type":"Organization","name":"FS26 MOD","sameAs":["https://www.instagram.com/fssikayet.iletisim"]}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"FS26 MOD","alternateName":["FS26MOD","FS26 MOD Farming Simulator"],"url":"https://fs26mod.github.io/","inLanguage":"tr","publisher":{"@type":"Organization","name":"FS26 MOD","sameAs":["https://www.instagram.com/fssikayet.iletisim","https://www.tiktok.com/@fs26_mod__"]}}</script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "inLanguage": "tr", "mainEntity": [{"@type": "Question", "name": "Modu nasıl kurarım?", "acceptedAnswer": {"@type": "Answer", "text": "İndirdiğin .zip dosyasını açmadan, oyunun mods klasörüne kopyala. Oyunu açıp kayıt seçerken modu etkinleştir. Adım adım anlatım için Kurulum Rehberi'ne bak."}}, {"@type": "Question", "name": "Zip dosyasını açmalı mıyım?", "acceptedAnswer": {"@type": "Answer", "text": "Hayır. Zip'i olduğu gibi bırak ve adını değiştirme."}}, {"@type": "Question", "name": "Mod oyunda görünmüyor, ne yapmalıyım?", "acceptedAnswer": {"@type": "Answer", "text": "Modun oyun sürümüne uygun olduğunu (FS26, FS23 veya FS20) kontrol et, zip adının değişmediğinden ve dosyanın tam indiğinden emin ol, sonra oyunu yeniden başlat. Kartta Gereksinim yazıyorsa o modu da kur."}}, {"@type": "Question", "name": "FS25'ten dönüştürülen modlar var mı?", "acceptedAnswer": {"@type": "Answer", "text": "Evet. Dönüştürülen FS25 modları FS26 olarak, FS19 ve FS22 modları ise FS20 ve FS23 olarak yayınlanır. Çalışmazsa karttaki Bildir butonuyla haber ver."}}, {"@type": "Question", "name": "Modlar ücretli mi?", "acceptedAnswer": {"@type": "Answer", "text": "Hayır, sitedeki modları indirmek ücretsizdir."}}, {"@type": "Question", "name": "İndirme linki çalışmıyor ya da şüpheli bir dosya gördüm.", "acceptedAnswer": {"@type": "Answer", "text": "Mod kartındaki Bildir butonuna bas ve nedenini seç. Bildirimler incelenir."}}, {"@type": "Question", "name": "İstediğim mod sitede yok.", "acceptedAnswer": {"@type": "Answer", "text": "Sayfanın altındaki Mod İste bağlantısından isteğini yaz."}}, {"@type": "Question", "name": "Mod nasıl puanlanır ve yorum yapılır?", "acceptedAnswer": {"@type": "Answer", "text": "Giriş yaptıktan sonra kartlardaki yıldızlarla puan verebilir, Yorumlar bölümünden Çalıştı veya Çalışmadı diye bildirim yazabilirsin."}}]}</script>
 <title>FS26, FS23, FS20 Modları İndir | Android Farming Simulator Mod Sitesi - FS26 MOD</title>
 <style>
@@ -431,6 +431,29 @@ nav.pager{display:flex;position:static;inset:auto;top:auto;left:auto;right:auto;
 #xClose{float:right;background:none;color:#fff;border:0;font-size:20px}
 .x-list{margin-bottom:10px;font-size:14px;color:#aab5ac}
 </style>
+
+<style id="fs26-approved-enhancements">
+/* Onaylanan mobil/perf ve detay iyileştirmeleri */
+#fsAdvancedFilters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr)) auto;gap:9px;align-items:end;margin:0 0 16px;padding:12px;border:1px solid var(--line);border-radius:12px;background:#121914}
+#fsAdvancedFilters label{display:grid;gap:5px;color:var(--muted);font-size:11px;font-weight:800}
+#fsAdvancedFilters select,#fsAdvancedFilters button{width:100%;min-height:40px;border:1px solid #354238;border-radius:8px;background:#1a231c;color:var(--text);padding:8px 10px;font:inherit;font-size:13px}
+#fsAdvancedFilters button{cursor:pointer;color:#d9e8bf;font-weight:800}
+#fsAdvancedFilters button:hover{border-color:var(--green)}
+#fsAdvancedFilters .brand-picker-btn{min-height:40px;border:1px solid #354238;border-radius:8px;background:#1a231c;color:#d9e8bf;padding:8px 10px;font:inherit;font-size:13px;font-weight:800;text-align:left;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#fsAdvancedFilters .brand-picker-label{min-width:0}
+#brandFilterSel[hidden]{display:none!important}
+.fs-mod-details{margin:13px 0 15px;padding:12px;border:1px solid #344237;border-radius:11px;background:rgba(8,14,9,.48)}
+.fs-mod-details h4{margin:0 0 10px;color:#d9edaa;font-size:14px}
+.fs-mod-details dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0}
+.fs-mod-details dl>div{min-width:0;padding:8px;background:#18211a;border-radius:7px}
+.fs-mod-details dt{color:#9da99e;font-size:10px;font-weight:800;margin-bottom:4px}
+.fs-mod-details dd{margin:0;color:#f0f4ed;font-size:12px;line-height:1.4;overflow-wrap:anywhere}
+.fs-mod-details>p{margin:9px 0 0;color:#89968b;font-size:10px;line-height:1.4}
+.mod-image img{max-width:100%;height:100%;object-fit:cover}
+.mod-card:not(.open){content-visibility:auto;contain-intrinsic-size:360px}
+@media(max-width:720px){#fsAdvancedFilters{grid-template-columns:repeat(2,minmax(0,1fr))}#fsAdvancedFilters button{grid-column:1/-1}.fs-mod-details dl{grid-template-columns:1fr 1fr}}
+@media(max-width:420px){#fsAdvancedFilters{grid-template-columns:1fr 1fr;gap:7px;padding:9px}.fs-mod-details dl{grid-template-columns:1fr}}
+</style>
 </head>
 <body>
 <noscript><h1>FS26, FS23 ve FS20 Modları - Android</h1><p>Android için ücretsiz Farming Simulator 26, 23 ve 20 modları indir. Traktör, biçerdöver, römork, harita ve ekipman modları; Türkçe kurulum rehberi, puan ve yorumlarla tek adreste.</p><ul><li>Farming Simulator 26 (FS26) modları</li><li>Farming Simulator 23 (FS23) modları</li><li>Farming Simulator 20 (FS20) modları</li><li>Traktör, biçerdöver, römork, balya, harita modları</li></ul></noscript>
@@ -506,6 +529,12 @@ nav.pager{display:flex;position:static;inset:auto;top:auto;left:auto;right:auto;
   <div class="auth-box">
     <button id="closeUpload">✕</button>
     <h2>Mod Yükle</h2>
+    <div class="upload-kind-tabs" role="group" aria-label="Mod ekleme türü">
+      <button type="button" class="upload-kind active" data-upload-kind="file">📁 Dosya Ekle</button>
+      <button type="button" class="upload-kind" data-upload-kind="link">🔗 Link Ekle</button>
+      <button type="button" class="upload-kind" data-upload-kind="wip">🚧 Devam Eden Mod</button>
+    </div>
+    <p id="uploadKindHint" class="up-note">Modun ZIP dosyasını ve fotoğraflarını ekle.</p>
     <form id="uploadForm">
       <input id="upTitle" type="text" placeholder="Mod adı" required>
       <textarea id="upDesc" rows="3" placeholder="Açıklama"></textarea>
@@ -525,8 +554,8 @@ nav.pager{display:flex;position:static;inset:auto;top:auto;left:auto;right:auto;
       <select id="upCategory" style="display:none"></select>
       <label class="up-label" for="upImage">Mod fotoğrafları (en az 1, en fazla 10)</label>
       <input id="upImage" type="file" accept="image/*" multiple>
-      <div class="up-label">Mod nasıl eklenecek?</div>
-      <select id="upMode"><option value="file">Dosya yükle (50 MB'a kadar)</option><option value="link">Link yapıştır (büyük modlar)</option></select>
+      <div class="up-label" style="display:none">Mod nasıl eklenecek?</div>
+      <select id="upMode" style="display:none"><option value="file">Dosya yükle (50 MB'a kadar)</option><option value="link">Link yapıştır (büyük modlar)</option></select>
       <label class="up-label" for="upFile" id="upFileLabel">Mod dosyası (.zip)</label>
       <input id="upFile" type="file" accept=".zip" required>
       <input id="upLink" type="url" placeholder="https://drive.google.com/..." style="display:none">
@@ -606,6 +635,11 @@ nav.pager{display:flex;position:static;inset:auto;top:auto;left:auto;right:auto;
     <button class="game-filter" data-game="FS23"><i class="gbadge sm g23">23</i> FS23</button>
     <button class="game-filter" data-game="FS20"><i class="gbadge sm g20">20</i> FS20</button>
   </div>
+  <div class="fs-advanced-filters" id="fsAdvancedFilters" aria-label="Gelişmiş mod filtreleri">
+    <label class="brand-picker-label">Marka<button type="button" id="openBrandCards" class="brand-picker-btn">🏷️ Logolu markalardan seç</button><select id="brandFilterSel" hidden aria-hidden="true" tabindex="-1"><option value="Tümü">Tüm markalar</option></select></label>
+    <label>En az puan<select id="ratingFilterSel"><option value="0">Tüm puanlar</option><option value="3">3 yıldız ve üzeri</option><option value="4">4 yıldız ve üzeri</option><option value="4.5">4,5 yıldız ve üzeri</option></select></label>
+    <button type="button" id="clearAdvancedFilters">Filtreleri temizle</button>
+  </div>
   <div class="active-cat" id="activeCat" hidden></div>
   <div class="fs-ad-slot" data-ad="adTop" hidden><p class="k-lab">REKLAM</p><div class="fs-ad-box"></div></div>
   <div class="mod-grid" id="modGrid"></div>
@@ -621,7 +655,7 @@ nav.pager{display:flex;position:static;inset:auto;top:auto;left:auto;right:auto;
 </div>
 
 
-<section class="guides-sec" id="guides"><div class="section-heading"><div><span class="star">📘</span><h2>Rehberler ve Sıkça Sorulan Sorular</h2></div></div><div class="guide-btns"><button type="button" class="guide-btn" data-open-legal="guide"><b>📲 Kurulum Rehberi</b><small>Modu telefonuna kur</small></button><button type="button" class="guide-btn" data-open-legal="g_fix"><b>🛠 Mod çalışmıyor mu?</b><small>Hızlı çözüm listesi</small></button><button type="button" class="guide-btn" data-open-legal="g_cp"><b>🚜 Courseplay Rehberi</b><small>Otomatik sürüş kurulumu</small></button></div><div class="faq-list"><details class="faq-item"><summary>Modu nasıl kurarım?</summary><p>İndirdiğin .zip dosyasını açmadan, oyunun mods klasörüne kopyala. Oyunu açıp kayıt seçerken modu etkinleştir. Adım adım anlatım için Kurulum Rehberi'ne bak.</p></details><details class="faq-item"><summary>Zip dosyasını açmalı mıyım?</summary><p>Hayır. Zip'i olduğu gibi bırak ve adını değiştirme.</p></details><details class="faq-item"><summary>Mod oyunda görünmüyor, ne yapmalıyım?</summary><p>Modun oyun sürümüne uygun olduğunu (FS26, FS23 veya FS20) kontrol et, zip adının değişmediğinden ve dosyanın tam indiğinden emin ol, sonra oyunu yeniden başlat. Kartta Gereksinim yazıyorsa o modu da kur.</p></details><details class="faq-item"><summary>FS25'ten dönüştürülen modlar var mı?</summary><p>Evet. Dönüştürülen FS25 modları FS26 olarak, FS19 ve FS22 modları ise FS20 ve FS23 olarak yayınlanır. Çalışmazsa karttaki Bildir butonuyla haber ver.</p></details><details class="faq-item"><summary>Modlar ücretli mi?</summary><p>Hayır, sitedeki modları indirmek ücretsizdir.</p></details><details class="faq-item"><summary>İndirme linki çalışmıyor ya da şüpheli bir dosya gördüm.</summary><p>Mod kartındaki Bildir butonuna bas ve nedenini seç. Bildirimler incelenir.</p></details><details class="faq-item"><summary>İstediğim mod sitede yok.</summary><p>Sayfanın altındaki Mod İste bağlantısından isteğini yaz.</p></details><details class="faq-item"><summary>Mod nasıl puanlanır ve yorum yapılır?</summary><p>Giriş yaptıktan sonra kartlardaki yıldızlarla puan verebilir, Yorumlar bölümünden Çalıştı veya Çalışmadı diye bildirim yazabilirsin.</p></details></div></section>
+<section class="guides-sec" id="guides"><div class="section-heading"><div><span class="star">📘</span><h2>Rehberler ve Sıkça Sorulan Sorular</h2></div></div><div class="guide-btns"><button type="button" class="guide-btn" data-open-legal="guide"><b>📲 Kurulum Rehberi</b><small>Modu telefonuna kur</small></button><button type="button" class="guide-btn" data-open-legal="g_fix"><b>🛠 Mod çalışmıyor mu?</b><small>Hızlı çözüm listesi</small></button></div><div class="faq-list"><details class="faq-item"><summary>Modu nasıl kurarım?</summary><p>İndirdiğin .zip dosyasını açmadan, oyunun mods klasörüne kopyala. Oyunu açıp kayıt seçerken modu etkinleştir. Adım adım anlatım için Kurulum Rehberi'ne bak.</p></details><details class="faq-item"><summary>Zip dosyasını açmalı mıyım?</summary><p>Hayır. Zip'i olduğu gibi bırak ve adını değiştirme.</p></details><details class="faq-item"><summary>Mod oyunda görünmüyor, ne yapmalıyım?</summary><p>Modun oyun sürümüne uygun olduğunu (FS26, FS23 veya FS20) kontrol et, zip adının değişmediğinden ve dosyanın tam indiğinden emin ol, sonra oyunu yeniden başlat. Kartta Gereksinim yazıyorsa o modu da kur.</p></details><details class="faq-item"><summary>FS25'ten dönüştürülen modlar var mı?</summary><p>Evet. Dönüştürülen FS25 modları FS26 olarak, FS19 ve FS22 modları ise FS20 ve FS23 olarak yayınlanır. Çalışmazsa karttaki Bildir butonuyla haber ver.</p></details><details class="faq-item"><summary>Modlar ücretli mi?</summary><p>Hayır, sitedeki modları indirmek ücretsizdir.</p></details><details class="faq-item"><summary>İndirme linki çalışmıyor ya da şüpheli bir dosya gördüm.</summary><p>Mod kartındaki Bildir butonuna bas ve nedenini seç. Bildirimler incelenir.</p></details><details class="faq-item"><summary>İstediğim mod sitede yok.</summary><p>Sayfanın altındaki Mod İste bağlantısından isteğini yaz.</p></details><details class="faq-item"><summary>Mod nasıl puanlanır ve yorum yapılır?</summary><p>Giriş yaptıktan sonra kartlardaki yıldızlarla puan verebilir, Yorumlar bölümünden Çalıştı veya Çalışmadı diye bildirim yazabilirsin.</p></details></div></section>
 <section class="notice" id="contact"><div class="notice-icon">💬</div><div><h2>İletişim ve sorun bildirme</h2><p>Bir hata mı buldun, modla ilgili sorun mu yaşıyorsun ya da bize ulaşmak mı istiyorsun? Instagram'dan mesaj gönder.</p><a class="primary" href="https://www.instagram.com/fssikayet.iletisim" target="_blank" rel="noopener">Instagram'dan ulaş <b>↗</b></a></div></section>
 </main>
 
@@ -1678,6 +1712,7 @@ body.cv-busy{padding-top:52px}
       <label><input type="checkbox" id="cvIcon" checked><span>Mağaza ikonlarını 512 px yap<small>iconFilename ve store ikonları.</small></span></label>
     </div>
     <div class="cv-opts" id="cvAutoWrap" style="margin-top:6px"><label><input type="checkbox" id="cvAuto"><span>İşlem bitince otomatik indir<small>Kapalıyken dosya hazır olunca aşağıda ⬇ indirme butonu çıkar, sen basınca iner.</small></span></label></div>
+    <div class="cv-opts" id="cvTouchWrap" style="margin-top:6px"><label><input type="checkbox" id="cvTouch"><span>📱 Dokunmatik tuş ekle (script modları)<small>Sadece .zip için. Modun modDesc.xml'indeki tuş eylemlerini bulur ve oyunda ekranın sağında dokunulabilir tuş olarak gösterir. Tuş eylemi yoksa mod olduğu gibi kalır. Oyunda ilk 20 saniye ekranın üstünde küçük bir durum yazısı çıkar.</small></span></label></div>
     <button id="cvGo" disabled>Dönüştür</button>
     <div id="cvBar"><i></i></div>
     <div id="cvPct"><b>%0</b><span></span></div>
@@ -2054,6 +2089,439 @@ body.cv-busy{padding-top:52px}
   }
   function dosNow() { const d = new Date(); return [((d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1)) & 0xFFFF, (((d.getFullYear() - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate()) & 0xFFFF]; }
 
+
+  /* ---------- Dokunmatik tuş ekleme (script modları) ---------- */
+  function touchLua(actions) {
+    const q = t => '"' + String(t).replace(/[\u0000-\u001f"\\]/g, '') + '"';
+    const list = actions.map(a => '    { name = ' + q(a.name) + ', label = ' + q(a.label) + ' },').join('\n');
+    return [
+'-- fs26mod.github.io tarafindan eklendi (FSTouchButtons v2): tus eylemleri icin dokunmatik tuslar',
+'local ACTIONS = {',
+list,
+'}',
+'',
+'local VERSION = "v2"',
+'local BTN_H = 0.105          -- tus yuksekligi (ekran yuksekliginin orani)',
+'local BTN_RATIO = 2.6        -- genislik / yukseklik (piksel olarak)',
+'local GAP = 0.012',
+'local MARGIN_X = 0.012',
+'local START_TOP = 0.80       -- ilk tusun ust kenari (ekran yuksekligine gore)',
+'local PAD = 0.006            -- dokunma payi',
+'local COOLDOWN_MS = 400',
+'local DIAG_MS = 20000        -- oyun acilinca ust kosede durum yazisi suresi',
+'',
+'local registered = {}',
+'local regSeq = 0',
+'local lastTrigger = -100000',
+'local pressedIndex, pressedAt = nil, 0',
+'local downSeen = false',
+'local flashIndex, flashAt = nil, 0',
+'local firstDrawAt = nil',
+'local hookState = "bekliyor"',
+'local lastRaw, lastRawAt = nil, 0',
+'local lastMsg, lastMsgAt, lastMsgBad = nil, 0, false',
+'local drawErr = nil',
+'local seenUnblocked = false',
+'local ignoreGui = false',
+'local captured = {}',
+'',
+'local function nowMs()',
+'    if g_time ~= nil then return g_time end',
+'    if getTimeSec ~= nil then return getTimeSec() * 1000 end',
+'    return 0',
+'end',
+'',
+'local function log(msg)',
+'    print("[FSTouchButtons] " .. tostring(msg))',
+'end',
+'',
+'local function setMsg(msg, bad)',
+'    lastMsg, lastMsgAt, lastMsgBad = msg, nowMs(), (bad == true)',
+'end',
+'',
+'local function actionMatches(given, name)',
+'    if given == name then return true end',
+'    if InputAction ~= nil and InputAction[name] ~= nil and given == InputAction[name] then return true end',
+'    return false',
+'end',
+'',
+'local function findAction(given)',
+'    for _, a in ipairs(ACTIONS) do',
+'        if actionMatches(given, a.name) then return a end',
+'    end',
+'    return nil',
+'end',
+'',
+'local function installHook()',
+'    if hookState == "tamam" then return end',
+'    local host = nil',
+'    if InputBinding ~= nil and InputBinding.registerActionEvent ~= nil then',
+'        host = InputBinding',
+'    elseif g_inputBinding ~= nil and g_inputBinding.registerActionEvent ~= nil then',
+'        host = g_inputBinding',
+'    end',
+'    if host == nil then',
+'        hookState = "InputBinding yok"',
+'        return',
+'    end',
+'',
+'    local origRegister = host.registerActionEvent',
+'    host.registerActionEvent = function(self, actionName, target, callback, ...)',
+'        local success, eventId = origRegister(self, actionName, target, callback, ...)',
+'        local ok, err = pcall(function()',
+'            if success and eventId ~= nil and callback ~= nil then',
+'                local a = findAction(actionName)',
+'                if a ~= nil then',
+'                    regSeq = regSeq + 1',
+'                    registered[eventId] = { action = a, target = target, callback = callback, seq = regSeq }',
+'                    if not captured[a.name] then',
+'                        captured[a.name] = true',
+'                        log("eylem yakalandi: " .. a.name)',
+'                    end',
+'                end',
+'            end',
+'        end)',
+'        if not ok then log("yakalama hatasi: " .. tostring(err)) end',
+'        return success, eventId',
+'    end',
+'',
+'    if host.removeActionEvent ~= nil then',
+'        local origRemove = host.removeActionEvent',
+'        host.removeActionEvent = function(self, eventId, ...)',
+'            if eventId ~= nil then registered[eventId] = nil end',
+'            return origRemove(self, eventId, ...)',
+'        end',
+'    end',
+'',
+'    if host.removeActionEventsByTarget ~= nil then',
+'        local origRemoveByTarget = host.removeActionEventsByTarget',
+'        host.removeActionEventsByTarget = function(self, target, ...)',
+'            for id, r in pairs(registered) do',
+'                if r.target == target then registered[id] = nil end',
+'            end',
+'            return origRemoveByTarget(self, target, ...)',
+'        end',
+'    end',
+'',
+'    hookState = "tamam"',
+'    log("kanca kuruldu (" .. VERSION .. "), " .. #ACTIONS .. " eylem izleniyor")',
+'end',
+'',
+'installHook()',
+'',
+'-- Birden fazla modda tus varsa her mod ayri sutun alir (ayni mod adi hep ayni sutunu alir)',
+'local slot = 0',
+'pcall(function()',
+'    local hubHost = InputBinding or g_inputBinding',
+'    local key = g_currentModName or (ACTIONS[1] ~= nil and ACTIONS[1].name) or "?"',
+'    local hub = hubHost.fsTouchHub',
+'    if hub == nil then',
+'        hub = { count = 0, slots = {} }',
+'        hubHost.fsTouchHub = hub',
+'    end',
+'    if hub.slots[key] == nil then',
+'        hub.slots[key] = hub.count',
+'        hub.count = hub.count + 1',
+'    end',
+'    slot = hub.slots[key]',
+'end)',
+'',
+'local function getRecord(action)',
+'    local best = nil',
+'    for _, r in pairs(registered) do',
+'        if r.action == action and (best == nil or r.seq > best.seq) then best = r end',
+'    end',
+'    return best',
+'end',
+'',
+'local function screenAspect()',
+'    if g_screenAspectRatio ~= nil and g_screenAspectRatio > 0 then return g_screenAspectRatio end',
+'    if g_screenWidth ~= nil and g_screenHeight ~= nil and g_screenHeight > 0 then return g_screenWidth / g_screenHeight end',
+'    return 16 / 9',
+'end',
+'',
+'local function getButtons()',
+'    local h = BTN_H',
+'    local w = BTN_RATIO * h / screenAspect()',
+'    local x = 1 - w - MARGIN_X - slot * (w + GAP)',
+'    local top = START_TOP',
+'    local list = {}',
+'    for i, a in ipairs(ACTIONS) do',
+'        local rec = getRecord(a)',
+'        if rec ~= nil then',
+'            table.insert(list, { index = i, action = a, rec = rec, x = x, y = top - h, w = w, h = h })',
+'            top = top - h - GAP',
+'        end',
+'    end',
+'    return list',
+'end',
+'',
+'local function guiBlocked()',
+'    if ignoreGui or g_gui == nil or g_gui.getIsGuiVisible == nil then return false end',
+'    local ok, v = pcall(g_gui.getIsGuiVisible, g_gui)',
+'    return ok and v == true',
+'end',
+'',
+'local function isVisible()',
+'    if g_currentMission == nil then return false end',
+'    return not guiBlocked()',
+'end',
+'',
+'local function hitTest(posX, posY)',
+'    for _, b in ipairs(getButtons()) do',
+'        if posX >= b.x - PAD and posX <= b.x + b.w + PAD and posY >= b.y - PAD and posY <= b.y + b.h + PAD then',
+'            return b',
+'        end',
+'    end',
+'    return nil',
+'end',
+'',
+'local function fire(b, why)',
+'    local now = nowMs()',
+'    if now > 0 and now - lastTrigger < COOLDOWN_MS then return end',
+'    lastTrigger = now',
+'    flashIndex, flashAt = b.index, now',
+'    local rec = b.rec',
+'    local ok, err',
+'    if rec.target ~= nil then',
+'        ok, err = pcall(rec.callback, rec.target, b.action.name, 1, nil, false, false, nil, nil)',
+'    else',
+'        ok, err = pcall(rec.callback, b.action.name, 1, nil, false, false, nil, nil)',
+'    end',
+'    if ok then',
+'        setMsg("tetiklendi: " .. b.action.name .. " (" .. why .. ")", false)',
+'        log("tetiklendi: " .. b.action.name .. " (" .. why .. ")")',
+'    else',
+'        setMsg("HATA: " .. tostring(err), true)',
+'        log("tus calistirilamadi: " .. tostring(err))',
+'    end',
+'end',
+'',
+'local function handlePress(source, posX, posY, isDown, isUp)',
+'    if not isDown and not isUp then return end',
+'    posX, posY = tonumber(posX), tonumber(posY)',
+'    if posX == nil or posY == nil then return end',
+'    lastRaw = string.format("%s x=%.2f y=%.2f %s", source, posX, posY, isDown and "down" or "up")',
+'    lastRawAt = nowMs()',
+'    if isDown then downSeen = true end',
+'    if not isVisible() then',
+'        pressedIndex = nil',
+'        return',
+'    end',
+'    local b = hitTest(posX, posY)',
+'    if isDown then',
+'        if b ~= nil then',
+'            pressedIndex, pressedAt = b.index, nowMs()',
+'            fire(b, source .. " down")',
+'        end',
+'    else',
+'        -- cihaz hic "basma" olayi gondermiyor, sadece "birakma" geliyorsa birakmada tetikle',
+'        if b ~= nil and not downSeen then',
+'            fire(b, source .. " up")',
+'        end',
+'        pressedIndex = nil',
+'    end',
+'end',
+'',
+'local function drawRect(x, y, w, h, r, g, b, a)',
+'    if drawFilledRect ~= nil then drawFilledRect(x, y, w, h, r, g, b, a) end',
+'end',
+'',
+'local function drawButtons(now)',
+'    local list = getButtons()',
+'    if #list == 0 then return end',
+'    local aspect = screenAspect()',
+'    for _, b in ipairs(list) do',
+'        local lit = (pressedIndex == b.index and now - pressedAt < 600) or (flashIndex == b.index and now - flashAt < 250)',
+'        drawRect(b.x, b.y, b.w, b.h, 0.05, 0.05, 0.05, lit and 0.95 or 0.70)',
+'        local bh = 0.003',
+'        local bw = bh / aspect',
+'        drawRect(b.x, b.y, b.w, bh, 0.25, 0.65, 0.2, 1)',
+'        drawRect(b.x, b.y + b.h - bh, b.w, bh, 0.25, 0.65, 0.2, 1)',
+'        drawRect(b.x, b.y, bw, b.h, 0.25, 0.65, 0.2, 1)',
+'        drawRect(b.x + b.w - bw, b.y, bw, b.h, 0.25, 0.65, 0.2, 1)',
+'        setTextAlignment(RenderText.ALIGN_CENTER)',
+'        if RenderText.VERTICAL_ALIGN_MIDDLE ~= nil then setTextVerticalAlignment(RenderText.VERTICAL_ALIGN_MIDDLE) end',
+'        setTextBold(true)',
+'        setTextColor(1, 1, 1, 1)',
+'        local size = b.h * 0.34',
+'        if getTextWidth ~= nil then',
+'            local n = 0',
+'            while getTextWidth(size, b.action.label) > b.w * 0.9 and n < 12 do',
+'                size = size * 0.92',
+'                n = n + 1',
+'            end',
+'        end',
+'        renderText(b.x + b.w * 0.5, b.y + b.h * 0.5, size, b.action.label)',
+'        setTextBold(false)',
+'        setTextAlignment(RenderText.ALIGN_LEFT)',
+'        if RenderText.VERTICAL_ALIGN_BASELINE ~= nil then setTextVerticalAlignment(RenderText.VERTICAL_ALIGN_BASELINE) end',
+'        setTextColor(1, 1, 1, 1)',
+'    end',
+'end',
+'',
+'-- Oyun acilinca ilk ~20 sn ust ortada kucuk durum yazisi + her dokunmada kisa geri bildirim',
+'local function drawStrip(now)',
+'    local base = firstDrawAt ~= nil and (now - firstDrawAt) < DIAG_MS',
+'    local msg = lastMsg ~= nil and (now - lastMsgAt) < (lastMsgBad and 10000 or 2500)',
+'    if not base and not msg and drawErr == nil then return end',
+'    local lines = {}',
+'    if base then',
+'        local ready = 0',
+'        for _, a in ipairs(ACTIONS) do',
+'            if getRecord(a) ~= nil then ready = ready + 1 end',
+'        end',
+'        table.insert(lines, "FSTouchButtons " .. VERSION .. ": " .. ready .. "/" .. #ACTIONS .. " tus hazir, kanca: " .. hookState)',
+'        if ready == 0 then table.insert(lines, "eylem henuz kayitli degil (arac modu ise araca bin)") end',
+'        if lastRaw ~= nil and (now - lastRawAt) < 8000 then table.insert(lines, "son dokunus: " .. lastRaw) end',
+'        if guiBlocked() then table.insert(lines, "menu acik gorunuyor, tuslar gizli") end',
+'        if drawFilledRect == nil then table.insert(lines, "drawFilledRect yok, tuslar sadece yazi") end',
+'    end',
+'    if msg then table.insert(lines, lastMsg) end',
+'    if drawErr ~= nil then table.insert(lines, "cizim hatasi: " .. drawErr) end',
+'    local size = 0.015',
+'    local lineH = size * 1.25',
+'    local top = 0.985',
+'    drawRect(0.2, top - #lines * lineH - 0.006, 0.6, #lines * lineH + 0.012, 0, 0, 0, 0.55)',
+'    setTextAlignment(RenderText.ALIGN_CENTER)',
+'    setTextBold(false)',
+'    setTextColor(1, 1, 1, 1)',
+'    for i, t in ipairs(lines) do',
+'        renderText(0.5, top - i * lineH, size, t)',
+'    end',
+'    setTextAlignment(RenderText.ALIGN_LEFT)',
+'    setTextColor(1, 1, 1, 1)',
+'end',
+'',
+'local function drawImpl()',
+'    if g_currentMission == nil then return end',
+'    local now = nowMs()',
+'    if firstDrawAt == nil then',
+'        firstDrawAt = now',
+'        log("cizim basladi")',
+'    end',
+'    local blocked = guiBlocked()',
+'    if not blocked then',
+'        seenUnblocked = true',
+'    elseif not seenUnblocked and not ignoreGui and now - firstDrawAt > 15000 then',
+'        ignoreGui = true',
+'        log("menu 15 sn boyunca hep acik gorundu, menu kontrolu kapatildi")',
+'    end',
+'    if not blocked then drawButtons(now) end',
+'    drawStrip(now)',
+'end',
+'',
+'local listener = {}',
+'',
+'function listener:mouseEvent(posX, posY, isDown, isUp, button)',
+'    -- PC\'de sag/orta fare tusunu yoksay; dokunma ve sol tik (veya bilinmeyen tus) kabul',
+'    if Input ~= nil and button ~= nil and (button == Input.MOUSE_BUTTON_RIGHT or button == Input.MOUSE_BUTTON_MIDDLE) then return end',
+'    local ok, err = pcall(handlePress, "mouse", posX, posY, isDown, isUp)',
+'    if not ok and drawErr == nil then drawErr = "mouse: " .. tostring(err); log(drawErr) end',
+'end',
+'',
+'function listener:touchEvent(id, posX, posY, isDown, isUp)',
+'    local ok, err = pcall(handlePress, "touch", posX, posY, isDown, isUp)',
+'    if not ok and drawErr == nil then drawErr = "touch: " .. tostring(err); log(drawErr) end',
+'end',
+'',
+'function listener:draw()',
+'    local ok, err = pcall(drawImpl)',
+'    if not ok and drawErr == nil then',
+'        drawErr = tostring(err)',
+'        log("cizim hatasi: " .. drawErr)',
+'    end',
+'end',
+'',
+'function listener:update(dt)',
+'    if hookState ~= "tamam" then installHook() end',
+'end',
+'',
+'function listener:loadMap(name)',
+'    firstDrawAt = nil',
+'    lastRaw, lastMsg = nil, nil',
+'end',
+'',
+'function listener:deleteMap()',
+'    pressedIndex = nil',
+'    registered = {}',
+'    captured = {}',
+'end',
+'',
+'addModEventListener(listener)',
+''].join('\n');
+  }
+
+  async function prepareTouch(file, live) {
+    const li = addLog('📱 Dokunmatik tuş', '', 'modDesc.xml okunuyor…');
+    const md = live.filter(e => /(^|\/)modDesc\.xml$/i.test(e.name)).sort((a, b) => a.name.split('/').length - b.name.split('/').length)[0];
+    if (!md) { li.className = 'warn'; li.lastChild.textContent = 'modDesc.xml bulunamadı, atlandı'; return null; }
+    const dec = new TextDecoder();
+    const xml = dec.decode(await readEntry(file, md));
+    const dir = md.name.slice(0, md.name.length - 'modDesc.xml'.length);
+    const luaName = dir + 'scripts/FSTouchButtons.lua';
+    const oldLua = live.find(e => e.name.toLowerCase() === luaName.toLowerCase());   // önceki sürümle eklenmişse yenilenir
+    const hasTag = /<sourceFile\b[^>]*FSTouchButtons\.lua/i.test(xml.replace(/<!--[\s\S]*?-->/g, ''));
+    const doc = new DOMParser().parseFromString(xml, 'application/xml');
+    const bad = !!doc.querySelector('parsererror');
+    let names = [];
+    if (!bad) {
+      names = [...doc.querySelectorAll('actions > action')].filter(a => (a.getAttribute('axisType') || '').toUpperCase() !== 'FULL').map(a => a.getAttribute('name')).filter(Boolean);
+    } else {
+      const blk = xml.match(/<actions\b[^>]*>([\s\S]*?)<\/actions>/i);
+      if (blk) for (const m of blk[1].matchAll(/<action\b[^>]*\bname\s*=\s*"([^"]+)"[^>]*>/gi)) { if (!/axisType\s*=\s*"FULL"/i.test(m[0])) names.push(m[1]); }
+    }
+    names = [...new Set(names)].filter(n => /^[A-Za-z0-9_]+$/.test(n)).slice(0, 4);
+    if (!names.length) { li.className = 'warn'; li.lastChild.textContent = 'tuş eylemi (<actions>) yok, atlandı'; return null; }
+
+    // etiket: önce l10n dosyaları (tr, en, de), sonra modDesc içindeki l10n, yoksa eylem adı
+    const texts = {};
+    const l10nEl = !bad ? doc.querySelector('l10n') : null;
+    const prefix = (l10nEl && l10nEl.getAttribute('filenamePrefix')) || '';
+    if (prefix) {
+      for (const lang of ['en', 'de', 'tr']) {      // sondaki baskın (tr)
+        const want = (dir + prefix + '_' + lang + '.xml').toLowerCase();
+        const ent = live.find(e => e.name.toLowerCase() === want);
+        if (!ent) continue;
+        try {
+          const d2 = new DOMParser().parseFromString(dec.decode(await readEntry(file, ent)), 'application/xml');
+          d2.querySelectorAll('text').forEach(t => { const n = t.getAttribute('name'), v = t.getAttribute('text'); if (n && v) texts[n] = v; });
+        } catch (_) { /* atla */ }
+      }
+    }
+    if (!bad) {
+      doc.querySelectorAll('l10n > text').forEach(t => {
+        const n = t.getAttribute('name'); if (!n || texts[n]) return;
+        const c = t.querySelector('tr') || t.querySelector('en') || t.firstElementChild;
+        if (c && c.textContent.trim()) texts[n] = c.textContent.trim();
+      });
+    }
+    const actions = names.map(n => {
+      let label = texts['input_' + n] || n.replace(/_/g, ' ').toLowerCase().replace(/(^|\s)\S/g, x => x.toUpperCase());
+      label = label.replace(/[\u0000-\u001f"\\]/g, '').trim();
+      if (label.length > 26) label = label.slice(0, 25) + '...';
+      return { name: n, label };
+    });
+
+    // modDesc'e kaynak dosya satırı: en BAŞA eklenir, böylece tuş yakalama kancası modun kendi scriptlerinden önce kurulur
+    const drop = [], files = [];
+    if (!hasTag) {
+      const tag = '<sourceFile filename="scripts/FSTouchButtons.lua" />';
+      const blank = xml.replace(/<!--[\s\S]*?-->/g, c => ' '.repeat(c.length));      // yorum satırlarındaki etiketleri sayma
+      let out = xml, m;
+      if ((m = /<extraSourceFiles\s*>/i.exec(blank))) out = xml.slice(0, m.index + m[0].length) + '\n        ' + tag + xml.slice(m.index + m[0].length);
+      else if ((m = /<extraSourceFiles\s*\/>/i.exec(blank))) out = xml.slice(0, m.index) + '<extraSourceFiles>\n        ' + tag + '\n    </extraSourceFiles>' + xml.slice(m.index + m[0].length);
+      else if ((m = /<\/modDesc\s*>/i.exec(blank))) out = xml.slice(0, m.index) + '    <extraSourceFiles>\n        ' + tag + '\n    </extraSourceFiles>\n' + xml.slice(m.index);
+      if (out === xml) { li.className = 'warn'; li.lastChild.textContent = 'modDesc.xml değiştirilemedi, atlandı'; return null; }
+      drop.push(md); files.push({ name: md.name, text: out });
+    }
+    if (oldLua) drop.push(oldLua);
+    files.push({ name: oldLua ? oldLua.name : luaName, text: touchLua(actions) });
+
+    li.lastChild.textContent = actions.length + ' tuş ' + (oldLua ? 'yenilendi' : 'eklendi') + ': ' + actions.map(a => a.label).join(', ');
+    return { drop, files };
+  }
+
   async function runZip(file) {
     const head = addLog(file.name, '', 'açılıyor…');
     setBar(0.01); await tick();
@@ -2071,9 +2539,14 @@ body.cv-busy{padding-top:52px}
     const icons = findIcons(xmls);
     const dds = live.filter(e => /\.dds$/i.test(e.name));
     head.lastChild.textContent = entries.length + ' dosya, ' + dds.length + ' .dds';
-    if (!dds.length) { head.className = 'warn'; head.lastChild.textContent = 'içinde .dds yok'; return; }
+    let touchInfo = null;
+    if ($('cvTouch') && $('cvTouch').checked) {
+      try { touchInfo = await prepareTouch(file, live); }
+      catch (x) { addLog('📱 Dokunmatik tuş', 'warn', 'eklenemedi: ' + x.message); }
+    }
+    if (!dds.length && !touchInfo) { head.className = 'warn'; head.lastChild.textContent = 'içinde .dds yok'; return; }
 
-    const totalW = dds.reduce((s, e) => s + Math.max(e.size, 1), 0);
+    const totalW = Math.max(dds.reduce((s, e) => s + Math.max(e.size, 1), 0), 1);
     let doneW = 0, fail = 0, skipped = 0, pending = 0;
     const converted = new Set(), added = [];       // added: {name, data}
     for (const e of dds) {
@@ -2089,6 +2562,12 @@ body.cv-busy{padding-top:52px}
         else { fail++; li.className = 'err'; li.lastChild.textContent = err.message + ' (.dds korundu)'; }
       }
       doneW += w; setBar(0.1 + 0.87 * doneW / totalW);
+    }
+
+    if (touchInfo) {
+      const te = new TextEncoder();
+      for (const e of touchInfo.drop) converted.add(e);      // değişen dosyaların eskileri atlanır, yenileri eklenir
+      for (const f of touchInfo.files) { const b = te.encode(f.text); added.push({ name: f.name, blob: new Blob([b]), size: b.length, crc: crc32(b) }); }
     }
 
     // çıktı zip'i: dokunulmayan girdileri özgün dosyadan olduğu gibi kopyala (belleğe alma)
@@ -2206,13 +2685,26 @@ subBox.addEventListener('click', e => {
 });
 const platforms = [...document.querySelectorAll('.platform-filter')];
 const games = [...document.querySelectorAll('.game-filter')];
+const brandFilterSel = document.getElementById('brandFilterSel');
+const ratingFilterSel = document.getElementById('ratingFilterSel');
+let minRating = 0, advancedOptionSignature = '';
+function refreshAdvancedOptions() {
+  if (!brandFilterSel) return;
+  const brands = Array.from(new Set(cards.map(c => c.dataset.brand).filter(Boolean))).sort((a,b) => a.localeCompare(b, 'tr'));
+  const signature = brands.join('|');
+  if (signature === advancedOptionSignature) { brandFilterSel.value = brandFilter; return; }
+  const oldBrand = brandFilter;
+  brandFilterSel.innerHTML = '<option value="Tümü">Tüm markalar</option>' + brands.map(v => '<option value="' + esc(v) + '">' + esc(v) + '</option>').join('');
+  brandFilterSel.value = brands.includes(oldBrand) ? oldBrand : 'Tümü';
+  brandFilter = brandFilterSel.value;
+  advancedOptionSignature = signature;
+}
 
 const count = document.getElementById('resultCount');
 const empty = document.getElementById('empty');
 const toast = document.getElementById('toast');
 
 let category = 'Tümü';
-let platform = 'Tümü';
 let game = 'Tümü';
 let toastTimer;
 
@@ -2272,6 +2764,7 @@ function foldTr(t) {
     .replace(/ü/g, 'u').replace(/ö/g, 'o').replace(/ç/g, 'c');
 }
 function filterMods() {
+  refreshAdvancedOptions();
   const q = search.value.trim().toLocaleLowerCase('tr');
   const qTokens = foldTr(q).split(/\s+/).filter(Boolean);
   matched = [];
@@ -2279,19 +2772,21 @@ function filterMods() {
   cards.forEach(card => {
     const info = catInfo(card.dataset.category);
     // Arama: mod adı + ana kategori + alt kategori + marka (Türkçe karakterden bağımsız, çok kelimeli)
-    const hay = foldTr([card.dataset.name, info.main, info.sub, card.dataset.category, card.dataset.brand].filter(Boolean).join(' '));
+    const m = modData[card.dataset.id] || {};
+    const hay = foldTr([card.dataset.name, info.main, info.sub, card.dataset.category, card.dataset.brand, m.description, m.game, m.platform, m.version, m.mod_version, m.requirements, m.dependencies].filter(Boolean).join(' '));
     const matchesText = qTokens.every(t => hay.includes(t));
     const matchesCat =
       category === 'Tümü' ||
       (info.main === category && (subCategory === 'Tümü' || info.sub === subCategory));
     const matchesOwner = (!ownerFilter || card.dataset.owner === ownerFilter) && (!savedOnly || savedSet.has(card.dataset.id));
     const matchesBrand = brandFilter === 'Tümü' || card.dataset.brand === brandFilter;
-    const matchesPlatform =
-      platform === 'Tümü' || card.dataset.platform === platform;
     const matchesGame =
       game === 'Tümü' || card.dataset.game === game;
+    const rating = RT[card.dataset.id];
+    const avgRating = rating && rating.n ? rating.sum / rating.n : 0;
+    const matchesRating = !minRating || (rating && rating.n && avgRating >= minRating);
 
-    if (matchesText && matchesCat && matchesPlatform && matchesGame && matchesBrand && matchesOwner) matched.push(card);
+    if (matchesText && matchesCat && matchesGame && matchesBrand && matchesOwner && matchesRating) matched.push(card);
   });
 
   if (sortMode === 'trend') matched.sort((a, b) => ((modData[b.dataset.id] || {}).downloads || 0) - ((modData[a.dataset.id] || {}).downloads || 0));
@@ -2309,10 +2804,17 @@ function filterMods() {
   updateActiveCat();
 }
 
-search.addEventListener('input', filterMods);
+let searchDebounce = 0;
+search.addEventListener('input', () => { clearTimeout(searchDebounce); searchDebounce = setTimeout(filterMods, 120); });
 
-document.getElementById('searchBtn')
-  .addEventListener('click', filterMods);
+document.getElementById('searchBtn').addEventListener('click', filterMods);
+const openBrandCardsBtn = document.getElementById('openBrandCards');
+if (openBrandCardsBtn) openBrandCardsBtn.addEventListener('click', () => {
+  if (typeof openBrands === 'function') openBrands();
+});
+if (ratingFilterSel) ratingFilterSel.addEventListener('change', () => { minRating = Number(ratingFilterSel.value) || 0; filterMods(); });
+const clearAdvanced = document.getElementById('clearAdvancedFilters');
+if (clearAdvanced) clearAdvanced.addEventListener('click', () => { brandFilter = 'Tümü'; platform = 'Tümü'; minRating = 0; if (brandFilterSel) brandFilterSel.value = 'Tümü'; if (openBrandCardsBtn) openBrandCardsBtn.textContent = '🏷️ Logolu markalardan seç'; if (ratingFilterSel) ratingFilterSel.value = '0'; search.value = ''; filterMods(); });
 
 cats.forEach(btn => {
   btn.addEventListener('click', (e) => {
@@ -2896,13 +3398,28 @@ function timeAgoTr(iso) {
   if (g < 7) return g + " gün önce";
   return d.toLocaleDateString("tr-TR", { day: "numeric", month: "long", year: "numeric" });
 }
+function modDetailPanel(m) {
+  let rows = [
+    ["Oyun sürümü", m.game], ["Platform", m.platform], ["Kategori", m.category],
+    ["Marka", m.brand], ["Mod sürümü", m.version || m.mod_version],
+    ["Gereksinimler", m.requirements || m.dependencies],
+    ["Dosya boyutu", m.file_size || m.filesize],
+    ["Son güncelleme", m.updated_at ? new Date(m.updated_at).toLocaleDateString("tr-TR") : ""],
+    ["Yapımcı", m.author || m.creator], ["Bilinen notlar", m.changelog || m.update_notes || m.notes]
+  ].filter(function (r) { return r[1] !== null && r[1] !== undefined && String(r[1]).trim() !== ""; });
+  if (!rows.length) rows = [["Oyun sürümü", m.game], ["Platform", m.platform], ["Kategori", m.category]].filter(function (r) { return !!r[1]; });
+  return '<section class="fs-mod-details" aria-label="Mod teknik detayları"><h4>📋 Mod detayları</h4><dl>' +
+    rows.map(function (r) { return '<div><dt>' + esc(r[0]) + '</dt><dd>' + esc(r[1]) + '</dd></div>'; }).join("") +
+    '</dl><p>Bilgiler modun yayınlanan kayıtlarından alınır; belirtilmeyen alanlar boş bırakılır.</p></section>';
+}
 function modCard(m) {
   const st = modStyle(m.category);
   const imgs = imgsOf(m);
   modImages[m.id] = imgs;
   modData[m.id] = m;
-  const cover = imgs.length ? `<img src="${esc(imgs[0])}" alt="" loading="lazy">` : st[0];
+  const cover = imgs.length ? `<img src="${esc(imgs[0])}" alt="${esc(m.title || "Mod görseli")}" loading="lazy" decoding="async" fetchpriority="low">` : st[0];
   const pend = m.status && m.status !== "approved";
+  const isWip = String(m.category || "").toLocaleLowerCase("tr-TR").includes("devam eden mod");
   const pendBadge = pend ? `<em class="pend-badge">⏳ Onay bekliyor</em>` : "";
   const approveBtn = pend ? `<button class="approve-btn" data-approve="${esc(m.id)}">Onayla</button>` : "";
   const badge = imgs.length > 1 ? `<em class="photo-count">📷 ${imgs.length}</em>` : "";
@@ -2912,15 +3429,18 @@ function modCard(m) {
     <div class="mod-image ${st[1]}"${imgs.length ? ` data-gallery="${esc(m.id)}"` : ""}>${cover}<span>${esc(m.game)} · ${esc(m.platform)}</span>${gnum ? `<b class="k-game g${esc(gnum)}">${esc(gnum)}</b>` : ""}${badge}${pendBadge}${(m.created_at && Date.now() - new Date(m.created_at) < 6048e5) ? '<em class="new-badge">🆕 Yeni</em>' : ""}${m.featured ? '<em class="pick-badge">👑 Haftanın Seçimi</em>' : ""}</div>
     <div class="mod-info"><p class="tag">${esc(m.category).toLocaleUpperCase("tr")} · ${esc(m.game)} · ${esc(m.platform).toLocaleUpperCase("tr")}${m.downloads ? " · ⬇ " + m.downloads : ""}</p>
     <h3>${esc(m.title)}</h3><span class="k-dl">⬇ ${Number(m.downloads || 0).toLocaleString("tr-TR")}</span><span class="k-time">${esc(timeAgoTr(m.created_at))}</span><p class="desc">${esc(m.description)}</p>
+    ${modDetailPanel(m)}
     <div class="mod-meta"><div class="stars" data-r="${esc(m.id)}"></div>${PN[m.owner_id] ? `<button class="by" data-uid="${esc(m.owner_id)}">${AV[m.owner_id] ? `<img class="by-av" src="${esc(AV[m.owner_id])}" alt="">` : "👤 "}${esc(PN[m.owner_id])}</button>` : ""}</div>
     <div class="card-actions"><button class="save-btn" data-save="${esc(m.id)}">🔖 Kaydet</button><button class="cm-btn" data-cm="${esc(m.id)}">💬 Yorumlar</button><button class="rp-btn" data-rp="${esc(m.id)}">🚩 Bildir</button><button class="pick-btn" data-pick="${esc(m.id)}">${m.featured ? "👑 Seçimi kaldır" : "👑 Haftanın seçimi"}</button></div>
     <button class="edit-btn" type="button" data-edit="${esc(m.id)}" hidden>✏️ Düzenle / güncelle</button>
     <div class="k-ad-wrap"><p class="k-lab">REKLAM</p><div class="k-ad"></div></div>
-    <a class="download" data-dl="${esc(m.id)}" href="${esc(m.file_url)}" target="_blank" rel="noopener">İndir <b>↓</b></a>
+    ${isWip
+      ? '<div class="wip-waiting">⏳ Bekleniyor</div>'
+      : `<a class="download" data-dl="${esc(m.id)}" href="${esc(m.file_url)}" target="_blank" rel="noopener">İndir <b>↓</b></a>`}
     ${approveBtn}
     <button class="del-btn" data-del="${esc(m.id)}">Sil</button></div></article>`;
 }
-const MODS_CACHE = "fsmod_cache_v1";
+const MODS_CACHE = "fsmod_cache_v2";
 let loadSeq = 0, shownFromCache = false;
 function renderMods(data, fromCache) {
   const isPend = m => m.status && m.status !== "approved";
@@ -3064,7 +3584,7 @@ function openBrands() {
 }
 function catClick(g, e) {
   const bb = e.target.closest('[data-brand]');
-  if (bb) { pickGame(g); brandFilter = bb.dataset.brand; filterMods(); closeNav(); catModal.hidden = true; goTo('#mods'); return; }
+  if (bb) { pickGame(g); brandFilter = bb.dataset.brand; if (brandFilterSel) brandFilterSel.value = brandFilter; if (openBrandCardsBtn) openBrandCardsBtn.textContent = '🏷️ ' + brandName(brandFilter); filterMods(); closeNav(); catModal.classList.remove('brands'); catModal.hidden = true; goTo('#mods'); return; }
   const sb = e.target.closest('.cl-sub');
   if (sb) { applyCat(g, sb.dataset.main, sb.dataset.sub); return; }
   const mb = e.target.closest('.cl-main'); if (!mb) return;
@@ -3370,6 +3890,42 @@ upModeEl.addEventListener("change", () => {
   if (link) { upBlocked = false; detectedBrand = null; document.getElementById("gameAuto").textContent = ""; setUpReqBox(false); }
   else if (upFileEl.files[0]) upFileEl.dispatchEvent(new Event("change"));
 });
+// Üç görünür yükleme seçeneği: dosya, dış bağlantı ve devam eden mod.
+(function(){
+  const tabs = [...document.querySelectorAll("[data-upload-kind]")];
+  const hint = document.getElementById("uploadKindHint");
+  const category = document.getElementById("upCategory");
+  const fileLabel = document.getElementById("upFileLabel");
+  const imageLabel = document.querySelector('label[for="upImage"]');
+  const originalCategory = category ? category.value : "";
+  function choose(kind){
+    tabs.forEach(b=>{const on=b.dataset.uploadKind===kind;b.classList.toggle("active",on);b.setAttribute("aria-pressed",on?"true":"false")});
+    const link = kind === "link", wip = kind === "wip";
+    upModeEl.value = link ? "link" : "file";
+    upModeEl.dispatchEvent(new Event("change"));
+    if(hint) hint.textContent = link ? "Modun herkese açık indirme bağlantısını ekle ve fotoğraflarını yükle." : wip ? "Devam eden modunu mevcut düzenle paylaş. Gelişim fotoğraflarını ekleyebilirsin." : "Modun ZIP dosyasını ve fotoğraflarını ekle.";
+    if(wip){
+      document.getElementById("upGame").style.display="";
+      if(category){
+        const opt=[...category.options].find(o=>o.text.trim()==="Devam Eden Modlar" || o.value==="Devam Eden Modlar");
+        if(opt) category.value=opt.value;
+        category.style.display="";
+      }
+      if(fileLabel) fileLabel.textContent="Mod dosyası (.zip, isteğe bağlı)";
+      if(upFileEl) upFileEl.required=false;
+      if(imageLabel) imageLabel.textContent="Mod fotoğrafları / gelişim görselleri (en az 1, en fazla 10)";
+    } else {
+      if(!link) document.getElementById("upGame").style.display="none";
+      if(fileLabel) fileLabel.textContent="Mod dosyası (.zip)";
+      if(upFileEl) upFileEl.required=!link;
+      if(imageLabel) imageLabel.textContent="Mod fotoğrafları (en az 1, en fazla 10)";
+      if(category && !link && originalCategory) category.value=originalCategory;
+    }
+    if(link){ if(category) category.style.display=""; }
+  }
+  tabs.forEach(b=>b.addEventListener("click",()=>choose(b.dataset.uploadKind)));
+  choose("file");
+})();
 /* Google/uygulama içi küçük pencere (Custom Tab) dosya seçici açılınca kapanıp kullanıcıyı atıyor: önce Chrome'da açmayı öner */
 const FS_FROM_APP = (() => { try { if (/^android-app:\/\//i.test(document.referrer || "")) sessionStorage.setItem("fs_app_ref", "1"); return sessionStorage.getItem("fs_app_ref") === "1"; } catch (_) { return /^android-app:\/\//i.test(document.referrer || ""); } })();
 openUpload.addEventListener("click", () => {
@@ -3459,7 +4015,8 @@ uploadForm.addEventListener("submit", async (event) => {
   const linkMode = upModeEl.value === "link";
   const file = linkMode ? null : document.getElementById("upFile").files[0];
   const link = upLinkEl.value.trim();
-  if (!linkMode && !file) return;
+  const isWipUpload = document.getElementById("upCategory").value === "Devam Eden Modlar";
+  if (!linkMode && !file && !isWipUpload) { upMsg.textContent = "ZIP dosyasını seç."; return; }
   if (linkMode && !/^https:\/\/\S+$/i.test(link)) { upMsg.textContent = "Geçerli bir https:// linki yapıştır."; return; }
   if (upBlocked) { upMsg.textContent = "Bu mod desteklenmeyen bir oyun sürümü için görünüyor."; return; }
   if (!document.getElementById("upGame").value) { upMsg.textContent = "Önce oyun sürümünü seç (FS26, FS23 veya FS20)."; return; }
@@ -3535,7 +4092,7 @@ uploadForm.addEventListener("submit", async (event) => {
       category: document.getElementById("upCategory").value,
       brand: (detectedBrand && !/^(none|)$/i.test(detectedBrand)) ? detectedBrand.toUpperCase() : null,
       file_path: path,
-      file_url: file ? pub.data.publicUrl : link,
+      file_url: file ? pub.data.publicUrl : (link || null),
       status: "approved",
       owner_id: uid,
       image_url: imageUrls[0],
@@ -3842,6 +4399,11 @@ body.k-lock{overflow:hidden}
 .mod-grid .mod-card:not(.open) .k-game.g23,.k-timg .k-tg.g23{background:#1d7fd1;color:#fff}
 .mod-grid .mod-card:not(.open) .k-game.g20,.k-timg .k-tg.g20{background:#f2c200;color:#2a2000}
 
+/* Kapalı mod kartlarında teknik detay kutuları fotoğrafın üzerine binmesin. */
+.mod-grid .mod-card:not(.open) .fs-mod-details{display:none!important}
+.mod-grid .mod-card:not(.open) .mod-image::after{background:linear-gradient(to top,rgba(0,0,0,.48) 0%,rgba(0,0,0,.12) 34%,rgba(0,0,0,0) 66%)}
+#catModalList .bk.is-pending{outline:3px solid #7ee000;outline-offset:2px}
+
 /* kapalı kart: sadece büyük fotoğraf + üstünde bilgi */
 .mod-grid .mod-card:not(.open){position:relative;aspect-ratio:1/.54;border-radius:22px;overflow:hidden;cursor:pointer;border:1px solid #2c3830;background:#0e130f}
 .mod-grid .mod-card:not(.open):hover{transform:none}
@@ -3969,7 +4531,7 @@ body.k-lock{overflow:hidden}
     var imgs = modImages[card.dataset.id] || [];
     if (imgs.length < 2) return;
     var th = document.createElement("div"); th.className = "k-thumbs";
-    imgs.forEach(function (u, i) { var im = document.createElement("img"); im.src = u; im.alt = ""; im.loading = "lazy"; im.dataset.i = i; th.appendChild(im); });
+    imgs.forEach(function (u, i) { var im = document.createElement("img"); im.src = u; im.alt = ""; im.loading = "lazy"; im.decoding = "async"; im.dataset.i = i; th.appendChild(im); });
     var hero = card.querySelector(".mod-image"); hero.insertAdjacentElement("afterend", th);
     th.addEventListener("click", function (e) { var t = e.target.closest("img"); if (t) showPhoto(card, +t.dataset.i); });
     var x0 = null;                                     // hero üstünde sağa/sola kaydırınca fotoğraf değişsin
@@ -4630,14 +5192,24 @@ body.k-lock{overflow:hidden}
   new MutationObserver(function(){var t=document.getElementById("cmText");if(t&&!document.getElementById("xVotes"))t.insertAdjacentHTML("beforebegin",'<div id="xVotes"><button class="x-vote" data-vote="✅ Çalıştı.">✅ Çalıştı</button><button class="x-vote" data-vote="❌ Çalışmadı.">❌ Çalışmadı</button></div>')}).observe(document.getElementById("xBody")||document.body,{childList:true,subtree:true});
   // ek rehberler
   if(typeof LEGAL!=="undefined"){
-    LEGAL.g_cp=["Courseplay nasıl kurulur?",'<p>1. Courseplay modunu indir, zip olarak bırak (açma).</p><p>2. Mods klasörüne kopyala, oyunda kayıt seçerken Courseplay\'i aç.</p><p>3. Araca bin, Courseplay menüsünden alan ve rota seç.</p><p>Çalışmazsa karttaki <b>Bildir</b> ile haber ver.</p>'];
     LEGAL.g_fix=["Mod çalışmıyor mu?",'<ul><li>Mod oyun sürümüne uygun mu? (FS26/FS23/FS20)</li><li>Zip dosyasının adı değişmemeli, içini açma.</li><li>Kartta "Gereksinim" yazıyorsa o modu da kur.</li><li>Dosya tam inmemiş olabilir, tekrar indir.</li><li>Olmazsa yorum yaz: ✅ Çalıştı / ❌ Çalışmadı.</li></ul>'];
     var fl=document.querySelector(".footer-links");
-    if(fl){[["g_cp","Courseplay Rehberi"],["g_fix","Mod Çalışmıyor?"]].forEach(function(x){var a=document.createElement("a");a.href="#";a.textContent=x[1];a.onclick=function(e){e.preventDefault();document.getElementById("legalTitle").textContent=LEGAL[x[0]][0];document.getElementById("legalBody").innerHTML=LEGAL[x[0]][1];document.getElementById("legalModal").hidden=false};fl.appendChild(a)})}
+    if(fl){[["g_fix","Mod Çalışmıyor?"]].forEach(function(x){var a=document.createElement("a");a.href="#";a.textContent=x[1];a.onclick=function(e){e.preventDefault();document.getElementById("legalTitle").textContent=LEGAL[x[0]][0];document.getElementById("legalBody").innerHTML=LEGAL[x[0]][1];document.getElementById("legalModal").hidden=false};fl.appendChild(a)})}
   }
+  var footerLinks=document.querySelector(".footer-links");
+  if(footerLinks&&!footerLinks.querySelector('[data-social="tiktok"]')){var tt=document.createElement("a");tt.href="https://www.tiktok.com/@fs26_mod__";tt.target="_blank";tt.rel="noopener noreferrer";tt.textContent="♪ TikTok: @fs26_mod__";tt.setAttribute("data-social","tiktok");footerLinks.appendChild(tt);}
   var ud=document.getElementById("upDesc");if(ud)ud.placeholder="Açıklama. İstersen satır ekle: Gereksinim: ... / Çok oyunculu: Evet / Sürüm: 1.0 / Güncelleme notu: ...";
 })();
 </script>
+
+
+<style id="uploadKindTabsCss">
+.upload-kind-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:18px 0 8px}
+.upload-kind{min-height:54px;padding:10px 6px;border:1px solid #52604f;border-radius:12px;background:#101713;color:#e8eee7;font:700 13px inherit;cursor:pointer}
+.upload-kind.active{background:#7ed900;color:#101710;border-color:#9cff24;box-shadow:0 0 0 2px #7ed90033}
+#uploadKindHint{margin:0 0 14px;color:#b9c5b7}
+@media(max-width:420px){.upload-kind-tabs{gap:5px}.upload-kind{font-size:11px;padding:8px 3px}}
+</style>
 
 <style id="fsExtraCss">
 .guides-sec{margin:40px 0}
@@ -6163,7 +6735,21 @@ var s=document.createElement('script');s.src='https://translate.google.com/trans
 #catModalList .bk .bk-l b{font:900 10px/1.1 system-ui,sans-serif;color:var(--bc);text-align:center;text-transform:uppercase;overflow-wrap:anywhere}
 </style>
 <script>
-/* Markalar: KingMods tarzı kartlar. Logolar index.html'in yanındaki logos.zip'ten okunur. */
+/* Markalar: KingMods tarzı kartlar. Logolar index.html'in yanındaki logos..wip-waiting {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 13px;
+  margin-top: 12px;
+  text-align: center;
+  color: #f5c65b;
+  background: #292419;
+  border: 1px solid #80652b;
+  border-radius: 12px;
+  font-weight: 700;
+  font-size: 16px;
+}
+zip'ten okunur. */
 (function(){
   var NAMES={masseyferguson:'Massey Ferguson',newholland:'New Holland',johndeere:'John Deere',caseih:'Case IH',claas:'CLAAS',deutzfahr:'Deutz-Fahr',jcb:'JCB',poettinger:'Pöttinger',vaederstad:'Väderstad',ugurlu:'Uğurlu',mehmetsimseker:'Mehmet Şimşeker',mercedesbenz:'Mercedes-Benz',man:'MAN'};
   var COLORS={johndeere:'#2f7d32',claas:'#a9b400',caseih:'#9b1c2c',newholland:'#0f3a99',fendt:'#3f6b1f',masseyferguson:'#a5121f',krone:'#0b6b3a',lizard:'#4e8a22',nordsten:'#8f1420',kubota:'#c4561a',deutzfahr:'#3d8b2f',valtra:'#9d1c1c',kuhn:'#b01d24',lemken:'#1d4f9c',erkunt:'#a3141c'};
@@ -6202,12 +6788,15 @@ var s=document.createElement('script');s.src='https://translate.google.com/trans
     catModalGame=subGame; document.getElementById('catModalGames').hidden=true; title('Markalar');
     catModalList.innerHTML=list.map(function(x){
       var s=x[0].toLowerCase().replace(/[^a-z0-9]/g,''), name=brandName(x[0]);
-      return '<button class="cl-main bk" data-brand="'+esc(x[0])+'" style="--bc:'+(COLORS[s]||'#2c4a30')+'">'
+      return '<button class="cl-main bk" data-brand="'+esc(x[0])+'"'+(window.__fsBrandPending===x[0]?' data-pending="1"':'')+' style="--bc:'+(COLORS[s]||'#2c4a30')+'">'
         +(x[1].img?'<img class="bk-bg" alt="" loading="lazy" src="'+esc(x[1].img)+'">':'')
         +'<span class="bk-sh"></span><span class="bk-t"><small>'+x[1].n+' mod</small><strong>'+esc(name)+'</strong></span>'
         +'<span class="bk-l" data-s="'+s+'"></span></button>';
     }).join('');
     catModal.classList.add('brands'); catModal.hidden=false;
+    var pendingCard=catModalList.querySelector('.bk[data-pending="1"]');
+    if(pendingCard){pendingCard.classList.add('is-pending'); pendingCard.scrollIntoView({block:'center',behavior:'smooth'});}
+    window.__fsBrandPending='';
     catModalList.querySelectorAll('.bk-l').forEach(async function(box){
       /* Sıra: logos.zip → <marka>.png (index.html yanında) → resmi site simgesi. Hiçbiri yoksa kutu gizlenir, yazı konmaz. */
       var m=box.dataset.s, SITE={erkunt:'erkunt.com.tr'};
