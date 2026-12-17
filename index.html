@@ -3201,6 +3201,14 @@ document.getElementById("myPending").addEventListener("click", () => {
       const r = await supabaseClient.rpc("log_visit", { p_vid: vid, p_ref: ref.slice(0, 200), p_lang: (navigator.language || "").slice(0, 16) });
       if (r.error) { console.warn("Ziyaretçi kaydı başarısız:", r.error.message); return; }
       try { sessionStorage.setItem("fs_visit", "1"); } catch (_) {}
+      /* Ülke: sunucu cf-ipcountry başlığından alır; başlık yoksa Cloudflare trace ile yedek */
+      let cc = "";
+      try {
+        const ctl = new AbortController(); setTimeout(() => ctl.abort(), 4000);
+        const tr = await (await fetch("https://www.cloudflare.com/cdn-cgi/trace", { signal: ctl.signal })).text();
+        const m = tr.match(/^loc=([A-Z]{2})$/m); if (m) cc = m[1];
+      } catch (_) {}
+      try { await supabaseClient.rpc("log_visit_country", { p_vid: vid, p_country: cc }); } catch (_) {}
     } catch (e) { console.warn("Ziyaretçi kaydı hatası:", e); }
   }, 3500);
 })();
@@ -3233,7 +3241,19 @@ document.getElementById("myStats").addEventListener("click", async () => {
   }
   let hourly = null;
   try { const hr = await Promise.race([supabaseClient.rpc("visit_stats_hourly"), new Promise((_, rej) => setTimeout(() => rej(new Error("t")), 8000))]); if (!hr.error && Array.isArray(hr.data) && hr.data.length && hr.data[0].d !== undefined) hourly = hr.data; } catch (_) {}
+  let ctry = null;
+  try { const cr = await Promise.race([supabaseClient.rpc("visit_country_stats"), new Promise((_, rej) => setTimeout(() => rej(new Error("t")), 8000))]); if (!cr.error && Array.isArray(cr.data)) ctry = cr.data; } catch (_) {}
   const n = (v) => Number(v || 0).toLocaleString("tr");
+  const ctryName = (cc) => { if (!/^[A-Z]{2}$/.test(cc) || cc === "XX") return "Bilinmiyor"; try { return new Intl.DisplayNames(["tr"], { type: "region" }).of(cc) || cc; } catch (_) { return cc; } };
+  const ctryFlag = (cc) => (/^[A-Z]{2}$/.test(cc) && cc !== "XX" && cc !== "T1") ? String.fromCodePoint(...[...cc].map(ch => 127397 + ch.charCodeAt(0))) : "🌐";
+  let ctryHtml;
+  if (ctry) {
+    const cmax = Math.max(1, ...ctry.map(x => Number(x.c)));
+    ctryHtml = '<h4 style="margin:16px 0 6px;font-size:14px">Hangi ülkeden girdiler (30 gün, ziyaret / tekil)</h4>'
+      + (ctry.map(x => '<div style="display:flex;align-items:center;gap:8px;font-size:13px;margin:4px 0"><span style="width:112px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + ctryFlag(x.country) + ' ' + esc(ctryName(x.country)) + '</span><span style="flex:1;background:#141a14;border-radius:6px;overflow:hidden"><i style="display:block;height:10px;background:#7ee000;width:' + Math.round(100 * Number(x.c) / cmax) + '%"></i></span><b style="width:70px;text-align:right">' + n(x.c) + ' / ' + n(x.u) + '</b></div>').join("") || '<span style="font-size:13px;opacity:.6">Henüz veri yok</span>');
+  } else {
+    ctryHtml = '<h4 style="margin:16px 0 4px;font-size:14px">Hangi ülkeden girdiler</h4><p style="font-size:13px;opacity:.7;margin:0">Ülke verisi alınamadı. ulke_istatistik.sql dosyasını Supabase SQL Editor\'de bir kez çalıştır.</p>';
+  }
   const tile = (t, v, u) => '<div style="background:#141a14;border-radius:12px;padding:12px"><div style="font-size:12px;opacity:.7">' + t + '</div><div style="font-size:24px;font-weight:800;color:#a8d400">' + n(v) + '</div><div style="font-size:12px;opacity:.7">' + n(u) + ' tekil</div></div>';
   const daily = data.daily || [], max = Math.max(1, ...daily.map(d => Number(d.c)));
   const rows = daily.slice().reverse().map(d => '<div style="display:flex;align-items:center;gap:8px;font-size:13px;margin:4px 0"><span style="width:62px;opacity:.7">' + esc(String(d.d).slice(5).split("-").reverse().join(".")) + '</span><span style="flex:1;background:#141a14;border-radius:6px;overflow:hidden"><i style="display:block;height:10px;background:#7ee000;width:' + Math.round(100 * Number(d.c) / max) + '%"></i></span><b style="width:70px;text-align:right">' + n(d.c) + ' / ' + n(d.u) + '</b></div>').join("");
@@ -3278,7 +3298,7 @@ document.getElementById("myStats").addEventListener("click", async () => {
     + '<p style="font-size:12px;opacity:.6;margin:0 0 10px">Sadece sen görüyorsun. Kendi girişlerin sayılmaz.</p>'
     + '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">' + tile("Bugün", data.today, data.today_u) + tile("Son 7 gün", data.d7, data.d7_u) + tile("Son 30 gün", data.d30, data.d30_u) + tile("Toplam", data.total, data.total_u) + '</div>'
     + '<h4 style="margin:16px 0 6px;font-size:14px">Son 14 gün (ziyaret / tekil)</h4>' + (rows || '<span style="font-size:13px;opacity:.6">Henüz veri yok</span>')
-    + hourHtml + '<h4 style="margin:16px 0 6px;font-size:14px">Nereden geldiler (30 gün)</h4>' + refs + '<div style="position:sticky;bottom:-18px;background:#0d100d;margin:14px -18px -18px;padding:12px 18px"><button data-stclose style="width:100%;padding:13px;border-radius:12px;border:0;background:#7ee000;font-weight:800;font-size:15px">Kapat</button></div>');
+    + hourHtml + ctryHtml + '<h4 style="margin:16px 0 6px;font-size:14px">Nereden geldiler (30 gün)</h4>' + refs + '<div style="position:sticky;bottom:-18px;background:#0d100d;margin:14px -18px -18px;padding:12px 18px"><button data-stclose style="width:100%;padding:13px;border-radius:12px;border:0;background:#7ee000;font-weight:800;font-size:15px">Kapat</button></div>');
   bindClose();
   if (hrRender) {
     const hc = box.querySelector("#hrChart");
