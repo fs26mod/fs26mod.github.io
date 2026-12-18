@@ -3,14 +3,14 @@
 <head>
 <!-- Monetag reklamlari: sirayla yuklenir. Kendi telefonunda kapatmak icin siteyi ?noads=1 ile bir kez ac, geri acmak icin ?noads=0 -->
 <script>(function(){
-window.FS_DL_AD_URL="https://uplcm.com/4/12440923";   /* Direct Link: indirirken 10 dakikada bir yeni sekmede acilir */
+window.FS_DL_AD_URL="https://uplcm.com/4/12440923";   /* Direct Link: indirirken her farkli modda yeni sekmede acilir */
 try{var q=new URLSearchParams(location.search).get("noads");if(q==="1")localStorage.setItem("fsmod_noads","1");if(q==="0")localStorage.removeItem("fsmod_noads");if(localStorage.getItem("fsmod_noads")==="1")return;}catch(e){}
 function add(src,zone,delay,extra){setTimeout(function(){var s=document.createElement("script");s.src=src;s.async=true;if(zone)s.dataset.zone=zone;if(extra)for(var k in extra)s.setAttribute(k,extra[k]);(document.body||document.documentElement).appendChild(s)},delay)}
 add("https://quge5.com/88/tag.min.js","321671",3000,{"data-cfasync":"false"});
 add("https://5gvci.com/act/files/tag.min.js?z=12440919",null,4000,{"data-cfasync":"false"});
 add("https://nap5k.com/tag.min.js","12440920",5000);
 add("https://al5sm.com/tag.min.js","12440917",6000);
-add("https://n6wxm.com/vignette.min.js","12440921",8000);
+/* vignette (tam ekran) reklam kaldirildi: reklam yogunlugunu azaltmak icin */
 })();</script>
 
 <meta charset="utf-8">
@@ -3383,9 +3383,9 @@ modGrid.addEventListener("click", (e) => {
   try { window.fsLog && window.fsLog("download", modName); } catch (_) {}
   const adUrl = window.FS_DL_AD_URL || "";
   let adDue = false;
-  try { adDue = !!adUrl && !!dlMod.file_path && localStorage.getItem("fsmod_noads") !== "1" && Date.now() - (+localStorage.getItem("fs_dl_ad") || 0) > 600000; } catch (_) {}
-  if (adDue) {   // reklam yeni sekmede acilir, dosya bu sekmede inmeye baslar (10 dakikada bir)
-    try { localStorage.setItem("fs_dl_ad", String(Date.now())); } catch (_) {}
+  try { adDue = !!adUrl && !!dlMod.file_path && localStorage.getItem("fsmod_noads") !== "1" && localStorage.getItem("fs_dl_ad_mod") !== modId; } catch (_) {}
+  if (adDue) {   // reklam yeni sekmede acilir, dosya bu sekmede inmeye baslar (her farkli mod indirmesinde)
+    try { localStorage.setItem("fs_dl_ad_mod", modId); } catch (_) {}
     window.open(adUrl, "_blank");
     location.href = fileUrl;
     return;
