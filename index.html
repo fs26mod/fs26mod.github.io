@@ -1725,8 +1725,7 @@ body.cv-busy{padding-top:52px}
       <label><input type="checkbox" id="cvIcon" checked><span>Mağaza ikonlarını 512 px yap<small>iconFilename ve store ikonları.</small></span></label>
     </div>
     <div class="cv-opts" id="cvAutoWrap" style="margin-top:6px"><label><input type="checkbox" id="cvAuto"><span>İşlem bitince otomatik indir<small>Kapalıyken dosya hazır olunca aşağıda ⬇ indirme butonu çıkar, sen basınca iner.</small></span></label></div>
-    <div class="cv-opts" id="cvMobWrap" style="margin-top:6px"><label><input type="checkbox" id="cvMob" checked><span>📲 FS26 Mobil uyumlu yap<small>Sadece .zip için. .dds yollarını (i3d/xml/modDesc) dönüştürülen uzantıya (.png / .ast) çevirir, modDesc'e descVersion=2 / titleId=fs26mobile ekler, bilinen shader'ı mobil uyumlu sürümle değiştirir.</small></span></label></div>
-    <div class="cv-opts" id="cvTouchWrap" style="margin-top:6px"><label><input type="checkbox" id="cvTouch"><span>📱 Dokunmatik tuş ekle (script modları)<small>Sadece .zip için. Modun modDesc.xml'indeki tuş eylemlerini bulur ve oyunda ekranın sağında dokunulabilir tuş olarak gösterir. Tuş eylemi yoksa mod olduğu gibi kalır. Oyunda ilk 20 saniye ekranın üstünde küçük bir durum yazısı çıkar.</small></span></label></div>
+        <div class="cv-opts" id="cvTouchWrap" style="margin-top:6px"><label><input type="checkbox" id="cvTouch"><span>📱 Dokunmatik tuş ekle (script modları)<small>Sadece .zip için. Modun modDesc.xml'indeki tuş eylemlerini bulur ve oyunda ekranın sağında dokunulabilir tuş olarak gösterir. Tuş eylemi yoksa mod olduğu gibi kalır. Oyunda ilk 20 saniye ekranın üstünde küçük bir durum yazısı çıkar.</small></span></label></div>
     <button id="cvGo" disabled>Dönüştür</button>
     <div id="cvBar"><i></i></div>
     <div id="cvPct"><b>%0</b><span></span></div>
@@ -1753,7 +1752,6 @@ body.cv-busy{padding-top:52px}
     $('cvTitle').textContent = pngMode ? 'DDS → PNG Dönüştürücü' : 'DDS → AST Dönüştürücü';
     $('cvLead').textContent = pngMode ? '.dds dokularını PNG resmine çevirir. Mod .zip dosyası da yükleyebilirsin: içindeki .dds dosyaları .png olur, diğer dosyalar aynen kalır, zip adı değişmez. Her şey tarayıcında çalışır, dosyaların yüklenmez.' : LEAD_AST;
     $('cvOpts').style.display = pngMode ? 'none' : '';
-    $('cvMobWrap').style.display = '';
     fileIn.accept = pngMode ? '.zip,.dds' : '.zip,.dds,.png,.jpg,.jpeg,.webp';
     $('cvModes').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.mode === m));
     if (!files.length) drop.querySelector('small').textContent = pngMode ? '.zip, .dds' : '.zip, .dds, .png, .jpg, .webp';
@@ -2670,13 +2668,18 @@ list,
     addLog('📲 vehicleShader.xml', nShSkip ? 'warn' : '', nSh + ' dosya mobil uyumlu shader ile değiştirildi' + (nShSkip ? ', ' + nShSkip + ' tanınmayan shader olduğu gibi bırakıldı (elle uyarlanmalı)' : ''));
   }
 
+  // Zip içine yazılan yeni dosyaları (özellikle .ast) deflate ile sıkıştır: ASTC blokları sabit boyutlu ama düz alanlarda çok iyi sıkışır
+  async function deflateBlob(blob) {
+    return new Uint8Array(await new Response(blob.stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer());
+  }
+
   async function runZip(file) {
     const head = addLog(file.name, '', 'açılıyor…');
     setBar(0.01); await tick();
     const { entries, cdOff } = await readZipIndex(file);
     setBar(0.04); await tick();
     let wrapNote = '';
-    if ($('cvMob') && $('cvMob').checked) {
+    {
       const pre = mobWrapperPrefix(entries);
       if (pre) { for (const e of entries) { if (e.name === pre) e.drop = true; else { e.name = e.name.slice(pre.length); e.legacy = true; } } wrapNote = pre; }
     }
@@ -2725,7 +2728,7 @@ list,
       for (const f of touchInfo.files) { const b = te.encode(f.text); added.push({ name: f.name, blob: new Blob([b]), size: b.length, crc: crc32(b) }); }
     }
 
-    if ($('cvMob') && $('cvMob').checked) {
+    {
       try { await mobilePatch(file, live, converted, added, dds); }
       catch (x) { addLog('📲 Mobil uyumluluk', 'warn', 'tamamlanamadı: ' + x.message); }
     }
@@ -2767,15 +2770,19 @@ list,
     flushRun();
     for (const a of added) {
       setBar(0.97 + 0.03 * (++stepN) / steps); await tick();
+      let data = a.blob, csize = a.size, meth = 0;
+      if (a.size > 2048 && !/\.(png|jpe?g|zip)$/i.test(a.name)) {          // png/jpg zaten sıkışık; .ast, xml, i3d vb. deflate edilir
+        try { const c = await deflateBlob(a.blob); if (c.length < a.size * 0.97) { data = c; csize = c.length; meth = 8; } } catch (_) {}
+      }
       const nb = enc.encode(a.name), h = new Uint8Array(30), v = new DataView(h.buffer), crc = a.crc;
-      v.setUint32(0, 0x04034b50, true); v.setUint16(4, 20, true); v.setUint16(6, 0x0800, true); v.setUint16(8, 0, true);
-      v.setUint16(10, dt, true); v.setUint16(12, dd, true); v.setUint32(14, crc, true); v.setUint32(18, a.size, true); v.setUint32(22, a.size, true); v.setUint16(26, nb.length, true);
+      v.setUint32(0, 0x04034b50, true); v.setUint16(4, 20, true); v.setUint16(6, 0x0800, true); v.setUint16(8, meth, true);
+      v.setUint16(10, dt, true); v.setUint16(12, dd, true); v.setUint32(14, crc, true); v.setUint32(18, csize, true); v.setUint32(22, a.size, true); v.setUint16(26, nb.length, true);
       const rec = new Uint8Array(46 + nb.length), r = new DataView(rec.buffer);
-      r.setUint32(0, 0x02014b50, true); r.setUint16(4, 20, true); r.setUint16(6, 20, true); r.setUint16(8, 0x0800, true); r.setUint16(10, 0, true);
-      r.setUint16(12, dt, true); r.setUint16(14, dd, true); r.setUint32(16, crc, true); r.setUint32(20, a.size, true); r.setUint32(24, a.size, true);
+      r.setUint32(0, 0x02014b50, true); r.setUint16(4, 20, true); r.setUint16(6, 20, true); r.setUint16(8, 0x0800, true); r.setUint16(10, meth, true);
+      r.setUint16(12, dt, true); r.setUint16(14, dd, true); r.setUint32(16, crc, true); r.setUint32(20, csize, true); r.setUint32(24, a.size, true);
       r.setUint16(28, nb.length, true); r.setUint32(42, pos, true); rec.set(nb, 46);
       cdRecs.push(rec);
-      push(h, 30); push(nb, nb.length); push(a.blob, a.size); a.blob = null;
+      push(h, 30); push(nb, nb.length); push(data, csize); a.blob = null;
     }
     const cdStart = pos; let cdLen = 0;
     for (const rec of cdRecs) { parts.push(rec); cdLen += rec.length; }
