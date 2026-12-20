@@ -1712,7 +1712,7 @@ body.cv-busy{padding-top:52px}
       <label><input type="checkbox" id="cvIcon" checked><span>Mağaza ikonlarını 512 px yap<small>iconFilename ve store ikonları.</small></span></label>
     </div>
     <div class="cv-opts" id="cvAutoWrap" style="margin-top:6px"><label><input type="checkbox" id="cvAuto"><span>İşlem bitince otomatik indir<small>Kapalıyken dosya hazır olunca aşağıda ⬇ indirme butonu çıkar, sen basınca iner.</small></span></label></div>
-    <div class="cv-opts" id="cvMobWrap" style="margin-top:6px;display:none"><label><input type="checkbox" id="cvMob" checked><span>📲 FS26 Mobil uyumlu yap<small>Sadece .zip için. .dds yollarını (i3d/xml/modDesc) .png yapar, modDesc'e descVersion=2 / titleId=fs26mobile ekler, bilinen shader'ı mobil uyumlu sürümle değiştirir.</small></span></label></div>
+    <div class="cv-opts" id="cvMobWrap" style="margin-top:6px"><label><input type="checkbox" id="cvMob" checked><span>📲 FS26 Mobil uyumlu yap<small>Sadece .zip için. .dds yollarını (i3d/xml/modDesc) dönüştürülen uzantıya (.png / .ast) çevirir, modDesc'e descVersion=2 / titleId=fs26mobile ekler, bilinen shader'ı mobil uyumlu sürümle değiştirir.</small></span></label></div>
     <div class="cv-opts" id="cvTouchWrap" style="margin-top:6px"><label><input type="checkbox" id="cvTouch"><span>📱 Dokunmatik tuş ekle (script modları)<small>Sadece .zip için. Modun modDesc.xml'indeki tuş eylemlerini bulur ve oyunda ekranın sağında dokunulabilir tuş olarak gösterir. Tuş eylemi yoksa mod olduğu gibi kalır. Oyunda ilk 20 saniye ekranın üstünde küçük bir durum yazısı çıkar.</small></span></label></div>
     <button id="cvGo" disabled>Dönüştür</button>
     <div id="cvBar"><i></i></div>
@@ -1740,7 +1740,7 @@ body.cv-busy{padding-top:52px}
     $('cvTitle').textContent = pngMode ? 'DDS → PNG Dönüştürücü' : 'DDS → AST Dönüştürücü';
     $('cvLead').textContent = pngMode ? '.dds dokularını PNG resmine çevirir. Mod .zip dosyası da yükleyebilirsin: içindeki .dds dosyaları .png olur, diğer dosyalar aynen kalır, zip adı değişmez. Her şey tarayıcında çalışır, dosyaların yüklenmez.' : LEAD_AST;
     $('cvOpts').style.display = pngMode ? 'none' : '';
-    $('cvMobWrap').style.display = pngMode ? '' : 'none';
+    $('cvMobWrap').style.display = '';
     fileIn.accept = pngMode ? '.zip,.dds' : '.zip,.dds,.png,.jpg,.jpeg,.webp';
     $('cvModes').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.mode === m));
     if (!files.length) drop.querySelector('small').textContent = pngMode ? '.zip, .dds' : '.zip, .dds, .png, .jpg, .webp';
@@ -2551,13 +2551,40 @@ list,
     const d = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
     return Array.from(d, x => x.toString(16).padStart(2, '0')).join('');
   }
-  function mobRewriteRefs(t, keep) {
+  function mobRewriteRefs(t, keep, ext, onRef) {
     let n = 0;
     const out = t.replace(/([^"'<>=]*)\.dds(?=["'<])/gi, (m, p) => {
       if (keep.has(p.split(/[\\/]/).pop().toLowerCase() + '.dds')) return m;     // dönüştürülemeyen dokunun yolu aynen kalır
-      n++; return p + '.png';
+      if (onRef) onRef(p);
+      n++; return p + ext;
     });
     return { text: out, n };
+  }
+  // i3d dosyalarında yol i3d'nin klasörüne, xml/modDesc'te mod köküne göredir
+  function mobResolve(dir, ref) {
+    const out = [];
+    for (const sg of (dir ? dir.split('/') : []).concat(ref.replace(/\\/g, '/').split('/'))) { if (sg === '..') out.pop(); else if (sg !== '.' && sg !== '') out.push(sg); }
+    return out.join('/');
+  }
+  // Zip'te olmayan doku için tek renkli yer tutucu (MobHub da böyle yapıyor: eksik dokuyu oyunda renkle görürsün)
+  async function mobPlaceholder(color) {
+    const rgba = new Uint8ClampedArray(4 * 4 * 4);
+    for (let i = 0; i < 16; i++) { rgba[i * 4] = color[0]; rgba[i * 4 + 1] = color[1]; rgba[i * 4 + 2] = color[2]; rgba[i * 4 + 3] = 255; }
+    if (pngMode) {
+      const c = document.createElement('canvas'); c.width = 4; c.height = 4;
+      c.getContext('2d').putImageData(new ImageData(rgba, 4, 4), 0, 0);
+      const blob = await new Promise((res, rej) => c.toBlob(x => x ? res(x) : rej(new Error('PNG oluşturulamadı')), 'image/png'));
+      return new Uint8Array(await blob.arrayBuffer());
+    }
+    return (await FSConv.encodeAST(rgba, 4, 4, { channels: 3, mips: false })).bytes;
+  }
+  // Mod tek bir üst klasörün içinde paketlenmişse (X/modDesc.xml) klasör adı kaldırılır; oyun modDesc.xml'i kökte arar
+  function mobWrapperPrefix(entries) {
+    if (entries.some(e => /^modDesc\.xml$/i.test(e.name))) return '';
+    const m = entries.map(e => /^([^/]+\/)modDesc\.xml$/i.exec(e.name)).filter(Boolean);
+    if (m.length !== 1) return '';
+    const pre = m[0][1];
+    return entries.every(e => e.name.startsWith(pre) || e.name === pre.slice(0, -1) + '/') ? pre : '';
   }
   function mobPatchModDesc(t) {
     let ch = false;
@@ -2581,12 +2608,22 @@ list,
   }
   async function mobilePatch(file, live, converted, added, dds) {
     const keep = new Set(dds.filter(e => !converted.has(e)).map(e => e.name.split('/').pop().toLowerCase()));
+    const ext = pngMode ? '.png' : '.ast';          // yollar, dönüştürülen dosyanın gerçek uzantısına çevrilir
     const dec = new TextDecoder('utf-8', { ignoreBOM: true }), te = new TextEncoder();
     const mk = (name, text) => { const b = te.encode(text); return { name, blob: new Blob([b]), size: b.length, crc: crc32(b) }; };
     let nRef = 0, nFiles = 0, mdDone = false, nSh = 0, nShSkip = 0;
+    const have = new Set(live.map(e => e.name.toLowerCase())), miss = new Map();
     const handle = (name, raw) => {
+      const dir = /\.i3d$/i.test(name) && name.includes('/') ? name.slice(0, name.lastIndexOf('/')) : '';
+      const onRef = p => {
+        if (/^\$|:/.test(p)) return;                                   // $data/... resmi dokular
+        const res = mobResolve(dir, p), low = res.toLowerCase();
+        if (have.has(low + '.dds') || have.has(low + ext) || miss.has(low)) return;
+        let h = 2166136261; for (let i = 0; i < low.length; i++) h = Math.imul(h ^ low.charCodeAt(i), 16777619) >>> 0;
+        miss.set(low, { path: res + ext, color: [64 + (h & 0xBF), 64 + ((h >>> 8) & 0xBF), 64 + ((h >>> 16) & 0xBF)] });
+      };
       const orig = dec.decode(raw).replace(/^\uFEFF/, ''); let text = orig;     // BOM sadece içeriği değişen dosyalardan atılır
-      const r = mobRewriteRefs(text, keep); text = r.text; nRef += r.n;
+      const r = mobRewriteRefs(text, keep, ext, onRef); text = r.text; nRef += r.n;
       if (/(^|\/)modDesc\.xml$/i.test(name) && !name.includes('/')) { const m = mobPatchModDesc(text); text = m.text; if (m.changed) mdDone = true; }
       return text !== orig ? text : null;
     };
@@ -2610,7 +2647,12 @@ list,
       const nt = handle(e.name, await readEntry(file, e));
       if (nt !== null) { converted.add(e); added.push(mk(e.name, nt)); nFiles++; }
     }
-    addLog('📲 .dds yolları → .png', '', nRef + ' yol, ' + nFiles + ' dosyada güncellendi');
+    for (const [, m] of miss) {
+      try { const b = await mobPlaceholder(m.color); added.push({ name: m.path, blob: new Blob([b]), size: b.length, crc: crc32(b) }); }
+      catch (x) { addLog('📲 Eksik doku', 'warn', m.path + ': yer tutucu oluşturulamadı (' + x.message + ')'); }
+    }
+    if (miss.size) addLog('📲 Zip\'te olmayan ' + miss.size + ' doku için renkli yer tutucu eklendi', 'warn', [...miss.values()].map(m => m.path).slice(0, 6).join(', ') + (miss.size > 6 ? '…' : ''));
+    addLog('📲 .dds yolları → ' + ext, '', nRef + ' yol, ' + nFiles + ' dosyada güncellendi');
     addLog('📲 modDesc.xml', mdDone ? '' : 'warn', mdDone ? 'descVersion=2, titleId=fs26mobile, <br> metinleri eklendi' : 'değişiklik gerekmedi / modDesc.xml bulunamadı');
     addLog('📲 vehicleShader.xml', nShSkip ? 'warn' : '', nSh + ' dosya mobil uyumlu shader ile değiştirildi' + (nShSkip ? ', ' + nShSkip + ' tanınmayan shader olduğu gibi bırakıldı (elle uyarlanmalı)' : ''));
   }
@@ -2620,7 +2662,12 @@ list,
     setBar(0.01); await tick();
     const { entries, cdOff } = await readZipIndex(file);
     setBar(0.04); await tick();
-    const live = entries.filter(e => !e.name.endsWith('/'));
+    let wrapNote = '';
+    if ($('cvMob') && $('cvMob').checked) {
+      const pre = mobWrapperPrefix(entries);
+      if (pre) { for (const e of entries) { if (e.name === pre) e.drop = true; else { e.name = e.name.slice(pre.length); e.legacy = true; } } wrapNote = pre; }
+    }
+    const live = entries.filter(e => !e.name.endsWith('/') && !e.drop);
     // ikon tespiti için küçük xml'ler
     const xmls = [];
     const xmlEntries = live.filter(e => /\.xml$/i.test(e.name) && e.size < 4e6);
@@ -2642,6 +2689,8 @@ list,
     const totalW = Math.max(dds.reduce((s, e) => s + Math.max(e.size, 1), 0), 1);
     let doneW = 0, fail = 0, skipped = 0, pending = 0;
     const converted = new Set(), added = [];       // added: {name, data}
+    for (const e of entries) if (e.drop) converted.add(e);
+    if (wrapNote) addLog('📲 Üst klasör kaldırıldı', '', wrapNote);
     for (const e of dds) {
       const w = Math.max(e.size, 1), li = addLog(e.name, '', 'işleniyor…');
       try {
@@ -2663,7 +2712,7 @@ list,
       for (const f of touchInfo.files) { const b = te.encode(f.text); added.push({ name: f.name, blob: new Blob([b]), size: b.length, crc: crc32(b) }); }
     }
 
-    if (pngMode && $('cvMob') && $('cvMob').checked) {
+    if ($('cvMob') && $('cvMob').checked) {
       try { await mobilePatch(file, live, converted, added, dds); }
       catch (x) { addLog('📲 Mobil uyumluluk', 'warn', 'tamamlanamadı: ' + x.message); }
     }
@@ -4149,7 +4198,7 @@ uploadForm.addEventListener("submit", async (event) => {
   if (!supabaseClient) { upMsg.textContent = "Hata: Supabase yüklenemedi."; return; }
   const linkMode = upModeEl.value === "link";
   const file = linkMode ? null : document.getElementById("upFile").files[0];
-  const link = upLinkEl.value.trim().replace(/^http:\/\//i, "https://");
+  const link = upLinkEl.value.trim();
   const isWipUpload = document.getElementById("upCategory").value === "Devam Eden Modlar";
   if (!linkMode && !file && !isWipUpload) { upMsg.textContent = "ZIP dosyasını seç."; return; }
   if (linkMode && !/^https:\/\/\S+$/i.test(link)) { upMsg.textContent = "Geçerli bir https:// linki yapıştır."; return; }
@@ -5190,7 +5239,7 @@ body.k-lock{overflow:hidden}
         upd.description = (bd ? bd + "\n" : "") + "Gereksinim: " + rName;
       }
       var zip = $("edZip").files[0], oldZipPath = null, newZipPath = null;
-      var edL = (($("edLink") && $("edLink").value.trim()) || "").replace(/^http:\/\//i, "https://");
+      var edL = ($("edLink") && $("edLink").value.trim()) || "";
       if (edL) {
         if (!/^https:\/\/\S+$/i.test(edL)) { msg.textContent = "Geçerli bir https:// linki yapıştır."; btn.disabled = false; return; }
         upd.file_url = edL; upd.file_path = ""; oldZipPath = cur.file_path || null; zip = null;
