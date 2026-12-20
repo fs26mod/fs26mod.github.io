@@ -7035,4 +7035,344 @@ zip'ten okunur. */
   new MutationObserver(function(){if(!games.hidden){title('Kategoriler');catModal.classList.remove('brands')}}).observe(games,{attributes:true,attributeFilter:['hidden']});
 })();
 </script>
+<style id="fsGlass">
+/* ===== Cam tema: alt menüdeki "Bounce" görünümü tüm siteye uygulanır (sadece görsel; yerleşime dokunmaz) ===== */
+html body{background:radial-gradient(900px 560px at 8% -8%,rgba(126,224,0,.17),transparent 62%),radial-gradient(800px 600px at 108% 26%,rgba(20,130,95,.22),transparent 60%),radial-gradient(700px 520px at 28% 108%,rgba(126,224,0,.11),transparent 60%),#070b08;background-attachment:fixed}
+.topbar{background:rgba(9,13,10,.5)!important;border-bottom:1px solid rgba(165,245,42,.18)!important}
+.topbar::before{content:"";position:absolute;inset:0;z-index:-1;-webkit-backdrop-filter:blur(16px) saturate(1.4);backdrop-filter:blur(16px) saturate(1.4)}
+.hero{border-color:rgba(165,245,42,.28)!important;border-radius:26px!important;box-shadow:0 24px 60px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.1)}
+.slides{border-radius:24px!important;border-color:rgba(165,245,42,.25)!important;box-shadow:0 18px 44px rgba(0,0,0,.4)}
+.searchbox{background:rgba(14,22,12,.6)!important;-webkit-backdrop-filter:blur(16px) saturate(1.4);backdrop-filter:blur(16px) saturate(1.4);border:1px solid rgba(165,245,42,.28)!important;border-radius:28px!important;box-shadow:0 10px 30px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.08)}
+a.primary,#searchBtn,#loginBtn,#registerBtn{background:radial-gradient(circle at 32% 22%,#b9ff44,#5cab00 78%)!important;color:#0d1a06!important;border:1px solid rgba(255,255,255,.28)!important;border-radius:999px!important;box-shadow:0 0 18px rgba(126,224,0,.4),inset 0 1px 6px rgba(255,255,255,.4)}
+.cat,.game-filter,.guide-btn,.pill{background:rgba(255,255,255,.05)!important;border:1px solid rgba(165,245,42,.2)!important;border-radius:999px!important;color:#dfeadb}
+.cat.selected,.game-filter.active{background:radial-gradient(circle at 35% 28%,rgba(165,245,42,.6),rgba(36,64,10,.92) 72%)!important;border-color:rgba(165,245,42,.55)!important;color:#f1ffd9!important;box-shadow:0 0 18px rgba(126,224,0,.4),inset 0 1px 8px rgba(255,255,255,.3)}
+.mod-card{background:linear-gradient(150deg,rgba(30,46,26,.74),rgba(12,18,11,.74))!important;border:1px solid rgba(165,245,42,.18)!important;border-radius:22px!important;box-shadow:0 14px 34px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.07)!important}
+.mod-card:hover{border-color:rgba(165,245,42,.5)!important;box-shadow:0 14px 34px rgba(0,0,0,.45),0 0 22px rgba(126,224,0,.25)!important}
+.notice,.faq-item,.fs-advanced-filters{background:rgba(255,255,255,.04)!important;border:1px solid rgba(165,245,42,.18)!important;border-radius:20px!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.06)}
+select,.auth-box input,.auth-box textarea{background-color:rgba(255,255,255,.06)!important;border:1px solid rgba(165,245,42,.22)!important;border-radius:14px!important;color:#fff}
+.auth-box,.act-box{background:rgba(14,22,12,.8)!important;-webkit-backdrop-filter:blur(20px) saturate(1.4);backdrop-filter:blur(20px) saturate(1.4);border:1px solid rgba(165,245,42,.3)!important;border-radius:28px!important;box-shadow:0 24px 60px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.08)}
+#profileMenu .sheet{background:rgba(14,22,12,.86)!important;-webkit-backdrop-filter:blur(20px) saturate(1.4);backdrop-filter:blur(20px) saturate(1.4);border-color:rgba(165,245,42,.3)!important;box-shadow:0 -10px 40px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.08)}
+footer{background:rgba(8,12,9,.55)!important;border-top:1px solid rgba(165,245,42,.18)!important}
+.toast{border-radius:999px!important}
+</style>
+<style id="fsBnavCss">
+/* Alt menü: "Bounce" cam menü (sadece telefon genişliğinde) */
+.fs-bnav{display:none}
+@media (max-width:820px){
+  body{padding-bottom:calc(92px + env(safe-area-inset-bottom,0px))}
+  .fs-bnav{--i:0;display:flex;position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));max-width:460px;margin:0 auto;height:64px;padding:0 6px;z-index:45;
+    border-radius:32px;background:rgba(14,22,12,.66);-webkit-backdrop-filter:blur(18px) saturate(1.4);backdrop-filter:blur(18px) saturate(1.4);
+    border:1px solid rgba(165,245,42,.22);box-shadow:0 10px 30px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.08);transition:transform .25s ease,opacity .25s ease}
+  .fs-bnav.away{transform:translateY(140%);opacity:0;pointer-events:none}
+  .fs-bn-item{position:relative;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:6px 0 10px;background:none;border:0;color:#b9c8b4;font:600 11px/1 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;-webkit-tap-highlight-color:transparent;cursor:pointer}
+  .fs-bn-item svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;transition:opacity .2s,transform .2s}
+  .fs-bn-item:active svg{transform:scale(.88)}
+  .fs-bn-item.on{color:#eaffd0}
+  .fs-bn-item.on svg{opacity:0}
+  .fs-bn-item.on::after{content:"";position:absolute;bottom:5px;width:4px;height:4px;border-radius:50%;background:var(--lime,#a5f52a);box-shadow:0 0 6px var(--green,#7ee000)}
+  .fs-bn-bub{position:absolute;top:-24px;left:calc(6px + (100% - 12px) * (var(--i) * .2 + .1) - 27px);width:54px;height:54px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#f1ffd9;pointer-events:none;
+    background:radial-gradient(circle at 35% 28%,rgba(165,245,42,.6),rgba(36,64,10,.9) 72%);border:1px solid rgba(165,245,42,.55);
+    box-shadow:0 0 20px rgba(126,224,0,.45),inset 0 1px 8px rgba(255,255,255,.35);transition:left .5s cubic-bezier(.34,1.7,.5,1)}
+  .fs-bn-bub svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+  .fs-bn-bub.pop{animation:fsBnPop .5s cubic-bezier(.34,1.7,.5,1)}
+  @keyframes fsBnPop{0%{transform:translateY(14px) scale(.8)}55%{transform:translateY(-6px) scale(1.1)}100%{transform:none}}
+  #toTop,#actBtn{z-index:46;bottom:calc(92px + env(safe-area-inset-bottom,0px))!important}
+  /* Ayrı duran her şey alt menüye taşındı: üst çubukta sadece logo kalır */
+  .topbar #menuToggle,.topbar #searchIconBtn,.topbar #fsLang,#loginBtn,#registerBtn,#avatarBtn,#toTop{display:none!important}
+  #nav{padding-bottom:120px!important}
+  #nav #fsLang{display:block!important;box-sizing:border-box;width:calc(100% - 44px);max-width:340px;margin:18px 22px 0;padding:13px 14px;border-radius:14px;background:#141a13;color:#fff;border:1px solid var(--line,#2c3830);font-size:16px}
+  .fs-bn-sheet{position:fixed;right:14px;bottom:calc(88px + env(safe-area-inset-bottom,0px));z-index:47;display:flex;flex-direction:column;gap:8px;padding:10px;border-radius:20px;
+    background:rgba(14,22,12,.8);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);border:1px solid rgba(165,245,42,.25);box-shadow:0 10px 30px rgba(0,0,0,.5)}
+  .fs-bn-sheet[hidden]{display:none}
+  .fs-bn-sheet button{min-width:140px;padding:12px 16px;border-radius:14px;border:0;font:700 15px system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:rgba(255,255,255,.08);color:#eaffd0}
+  .fs-bn-sheet button:first-child{background:var(--green,#7ee000);color:#10200a}
+}
+</style>
+<div class="fs-bnav" id="fsBnav" role="navigation" aria-label="Alt menü">
+  <span class="fs-bn-bub" aria-hidden="true"></span>
+  <button class="fs-bn-item on" data-go="home"><svg viewBox="0 0 24 24"><path d="M3 11.5 12 4l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span>Ana Sayfa</span></button>
+  <button class="fs-bn-item" data-go="cats"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/></svg><span>Kategori</span></button>
+  <button class="fs-bn-item" data-go="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg><span>Ara</span></button>
+  <button class="fs-bn-item" data-go="menu"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span>Menü</span></button>
+  <button class="fs-bn-item" data-go="me"><svg viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="4"/><path d="M4.5 20.5c1-4 4-6 7.5-6s6.5 2 7.5 6"/></svg><span>Profil</span></button>
+</div>
+<div class="fs-bn-sheet" id="fsBnSheet" hidden><button data-a="login">Giriş Yap</button><button data-a="reg">Kayıt Ol</button></div>
+<script>
+(function () {
+  var bar = document.getElementById("fsBnav"); if (!bar) return;
+  var items = [].slice.call(bar.querySelectorAll(".fs-bn-item")), bub = bar.querySelector(".fs-bn-bub"), sheet = document.getElementById("fsBnSheet");
+  var nav = document.getElementById("nav"), lang = document.getElementById("fsLang"), mq = window.matchMedia("(max-width:820px)");
+  var MENU = 3, cur = 0;
+  function setActive(i, anim) {
+    cur = i;
+    items.forEach(function (b, k) { b.classList.toggle("on", k === i); });
+    bar.style.setProperty("--i", i);
+    bub.innerHTML = items[i].querySelector("svg").outerHTML;
+    if (anim) { bub.classList.remove("pop"); void bub.offsetWidth; bub.classList.add("pop"); }
+  }
+  function byId(id) { return document.getElementById(id); }
+  function click(el) { if (el) el.click(); }
+  function navOpen() { return nav && nav.classList.contains("open"); }
+  function closeAll() { sheet.hidden = true; if (navOpen()) click(byId("navClose")); }
+  var go = {
+    home: function () { click(document.querySelector('#nav a[href="#home"]')); window.scrollTo({ top: 0, behavior: "smooth" }); },
+    cats: function () { click(byId("navCatLink")); },
+    search: function () { click(byId("searchIconBtn")); },
+    menu: function () { click(byId("menuToggle")); },
+    me: function () {
+      var w = byId("profileWrap");
+      if (w && !w.hidden) setTimeout(function () { click(byId("avatarBtn")); }, 0); else sheet.hidden = !sheet.hidden;   // giriş yoksa Giriş / Kayıt seçimi
+    }
+  };
+  items.forEach(function (b, i) {
+    b.addEventListener("click", function () {
+      var k = b.dataset.go;
+      if (k === "menu" && navOpen()) { click(byId("navClose")); return; }          // açık menüye tekrar basınca kapanır
+      if (k !== "me") sheet.hidden = true;
+      if (k !== "menu" && navOpen()) click(byId("navClose"));
+      setActive(i, true); (go[k] || function () {})();
+    });
+  });
+  sheet.addEventListener("click", function (e) {
+    var a = e.target.getAttribute && e.target.getAttribute("data-a"); if (!a) return;
+    sheet.hidden = true; click(byId(a === "login" ? "loginBtn" : "registerBtn"));
+  });
+  document.addEventListener("click", function (e) { if (!sheet.hidden && !sheet.contains(e.target) && !bar.contains(e.target)) sheet.hidden = true; });
+  if (nav && window.MutationObserver) new MutationObserver(function () {      // menü kendi düğmesiyle açılıp kapanınca balon da eşleşsin
+    if (navOpen() && cur !== MENU) setActive(MENU, true); else if (!navOpen() && cur === MENU) setActive(0, true);
+  }).observe(nav, { attributes: true, attributeFilter: ["class"] });
+  // dil seçimi telefonda açılır menünün içine taşınır
+  function placeLang() {
+    if (!lang || !nav) return;
+    if (mq.matches) { if (lang.parentElement !== nav) nav.appendChild(lang); }
+    else if (lang.parentElement === nav) { var ab = document.querySelector(".topbar .account-buttons"); if (ab) ab.parentElement.insertBefore(lang, ab); }
+  }
+  placeLang(); (mq.addEventListener ? mq.addEventListener("change", placeLang) : mq.addListener(placeLang));
+  setActive(0, false);
+  document.addEventListener("focusin", function (e) { if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) && e.target.id !== "search") bar.classList.add("away"); });
+  document.addEventListener("focusout", function () { setTimeout(function () { var a = document.activeElement; if (!a || !/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) bar.classList.remove("away"); }, 120); });
+})();
+</script>
+<style id="fsMotionCss">
+/* ===== YUMUŞAK AMA HIZLI GEÇİŞLER (tüm site) ===== */
+:root{--fxd:.18s;--fxe:cubic-bezier(.2,.8,.25,1)}
+@keyframes fxmIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes fxmFade{from{opacity:0}to{opacity:1}}
+@keyframes fxmSlide{from{opacity:0;transform:translateX(14px)}to{opacity:1;transform:none}}
+@keyframes fxmPop{from{opacity:0;transform:scale(.97)}to{opacity:1;transform:none}}
+
+/* Düğme, bağlantı, çip, kart, alan: renk/kenar/gölge/saydamlık/boyut anında değil yumuşak değişsin */
+a,button,input,select,textarea,summary,.cat,.sub-chip,.game-filter,.platform-filter,.save-btn,.download,.nav-item,.fs-bn-item,.fs-bn-sheet button,.brand-card,.k-chip,.k-tile{
+  transition:background-color var(--fxd) ease,color var(--fxd) ease,border-color var(--fxd) ease,box-shadow var(--fxd) ease,opacity var(--fxd) ease,transform var(--fxd) var(--fxe),filter var(--fxd) ease}
+.cat:active,.sub-chip:active,.game-filter:active,.platform-filter:active,a.download:active,.save-btn:active,.brand-card:active{transform:scale(.97)}
+.mod-card{transition:transform var(--fxd) ease,border-color var(--fxd) ease,box-shadow var(--fxd) ease!important}
+
+/* Açılış animasyonları kısaltıldı (eskiden .4–.7 sn) */
+#profileMenu:not([hidden]){animation:sheetFade .18s ease!important}
+#profileMenu:not([hidden]) .sheet{animation:sheetUp .26s var(--fxe)!important}
+.auth-modal:not([hidden]){animation:fadeIn .16s ease!important}
+.auth-modal:not([hidden])>.auth-box,.auth-modal:not([hidden])>.gallery-box{animation:modalIn .22s var(--fxe) backwards!important}
+.mod-card{animation:cardIn .26s ease backwards!important}
+.mod-grid .mod-card.open{animation:fxmPop .22s var(--fxe)!important}
+
+/* hidden ile açılıp kapanan bölümler: açılırken kayarak gelsin */
+#subCats:not([hidden]),.cl-subs:not([hidden]),#fsBnSheet:not([hidden]),#activeCat:not([hidden]),#catModalGames:not([hidden]),#bkPanel:not([hidden]),#pager:not([hidden]),#empty:not([hidden]),#heroSlider:not([hidden]),#profileWrap:not([hidden]){animation:fxmIn .2s var(--fxe) backwards}
+nav.open{animation:fxmFade .2s ease}
+nav.sub-open .nav-sub:not([hidden]),nav.cats-open .nav-cats:not([hidden]){animation:fxmSlide .2s var(--fxe)}
+.fxm-pop{animation:fxmFade .18s ease}
+
+/* Kapanırken (JS .fx-out ekler) hızlıca sönsün */
+.auth-modal.fx-out{opacity:0;pointer-events:none;transition:opacity .16s ease}
+.auth-modal.fx-out>.auth-box,.auth-modal.fx-out>.gallery-box{transform:translateY(10px) scale(.97);transition:transform .16s ease}
+#profileMenu.fx-out{opacity:0;pointer-events:none;transition:opacity .18s ease}
+#profileMenu.fx-out .sheet{transform:translateY(40px);transition:transform .18s ease}
+#fsBnSheet.fx-out,#subCats.fx-out,.cl-subs.fx-out,#catModalGames.fx-out,#activeCat.fx-out,#bkPanel.fx-out{opacity:0;transform:translateY(6px);pointer-events:none;transition:opacity .16s ease,transform .16s ease}
+
+/* Sınıfla açılan tam ekran pencereler: hem açılış hem kapanış yumuşak */
+#editModal,#avViewer{display:flex!important;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .18s ease,visibility 0s linear .18s}
+#editModal.open,#avViewer.open{opacity:1;visibility:visible;pointer-events:auto;transition:opacity .18s ease,visibility 0s}
+#fsProf{display:block!important;opacity:0;visibility:hidden;pointer-events:none;transform:translateY(10px);transition:opacity .2s ease,transform .2s var(--fxe),visibility 0s linear .2s}
+#fsProf.open{opacity:1;visibility:visible;pointer-events:auto;transform:none;transition:opacity .2s ease,transform .2s var(--fxe),visibility 0s}
+#fsProf .pf-edit.open{animation:fxmIn .2s var(--fxe)}
+
+
+/* Mobil menü: kapanırken sönsün, içindeki satırlar ve alt sayfa dönüşleri yumuşak gelsin */
+nav.fx-out{opacity:0!important;pointer-events:none;transition:opacity .17s ease}
+nav.open>a,nav.open>.nav-game,nav.open>.nav-item,nav.open>#fsLang,nav.open>.nav-close{animation:fxmFade .2s ease}
+/* Yeniden çizilen listeler (kategori penceresi, alt kategoriler, sayfa numaraları) */
+#catModalList>*,#subCats>*,.cl-subs>*,.categories>*,#pager>*{animation:fxmIn .2s var(--fxe) backwards}
+#profileMenu .sheet>*{animation:fxmFade .22s ease backwards}
+
+/* ===== Daha belirgin ama hâlâ hızlı (0,2–0,35 sn) ===== */
+@keyframes fxmNav{from{opacity:0;transform:translateY(-18px) scale(.985)}to{opacity:1;transform:none}}
+nav.open{animation:fxmNav .3s var(--fxe)}
+nav.fx-out{opacity:0!important;transform:translateY(-14px) scale(.985);pointer-events:none;transition:opacity .22s ease,transform .22s ease}
+nav.open>a,nav.open>.nav-game,nav.open>.nav-item,nav.open>#fsLang,nav.open>.nav-close{animation:fxmIn .32s var(--fxe) backwards}
+nav.open>*:nth-child(2){animation-delay:.03s}nav.open>*:nth-child(3){animation-delay:.06s}nav.open>*:nth-child(4){animation-delay:.09s}nav.open>*:nth-child(5){animation-delay:.12s}nav.open>*:nth-child(6){animation-delay:.15s}nav.open>*:nth-child(7){animation-delay:.18s}nav.open>*:nth-child(8){animation-delay:.21s}nav.open>*:nth-child(9){animation-delay:.24s}
+.auth-modal:not([hidden]){animation:fadeIn .22s ease!important}
+.auth-modal:not([hidden])>.auth-box,.auth-modal:not([hidden])>.gallery-box{animation:modalIn .3s var(--fxe) backwards!important}
+.auth-modal.fx-out{transition:opacity .22s ease}
+.auth-modal.fx-out>.auth-box,.auth-modal.fx-out>.gallery-box{transform:translateY(18px) scale(.96);transition:transform .22s ease}
+#profileMenu:not([hidden]){animation:sheetFade .22s ease!important}
+#profileMenu:not([hidden]) .sheet{animation:sheetUp .34s var(--fxe)!important}
+#profileMenu.fx-out{transition:opacity .22s ease}
+#profileMenu.fx-out .sheet{transform:translateY(60px);transition:transform .22s ease}
+#profileMenu .sheet>*{animation:fxmIn .3s var(--fxe) backwards}
+#profileMenu .sheet>*:nth-child(3){animation-delay:.03s}#profileMenu .sheet>*:nth-child(4){animation-delay:.06s}#profileMenu .sheet>*:nth-child(5){animation-delay:.09s}#profileMenu .sheet>*:nth-child(6){animation-delay:.12s}#profileMenu .sheet>*:nth-child(7){animation-delay:.15s}#profileMenu .sheet>*:nth-child(8){animation-delay:.18s}#profileMenu .sheet>*:nth-child(9){animation-delay:.21s}
+#catModalList>*,#subCats>*,.cl-subs>*,.categories>*,#pager>*{animation:fxmIn .3s var(--fxe) backwards}
+/* Aşağı kaydırınca kartlar ve bölümler yumuşakça belirsin */
+.fxm-hide{opacity:0!important;transform:translateY(22px)!important}
+.fxm-show{transition:opacity .38s ease,transform .38s var(--fxe)!important}
+
+/* ===== BASILAN HER ŞEY "Tüm oyunlar" düğmesi gibi parlak yeşil olur ===== */
+*{-webkit-tap-highlight-color:transparent}
+body,body *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+input,textarea,[contenteditable="true"],.fx-selectable{-webkit-user-select:text!important;user-select:text!important}
+.fxm-press{background-color:#24400f!important;border-color:rgba(165,245,42,.55)!important;color:#f1ffd9!important;
+  box-shadow:0 0 18px rgba(126,224,0,.45),inset 0 0 22px rgba(165,245,42,.5),inset 0 1px 8px rgba(255,255,255,.3)!important;
+  transition-duration:.12s!important}
+.fxm-press *{color:inherit}
+.fxm-press-soft{border-color:rgba(165,245,42,.6)!important;box-shadow:0 0 22px rgba(126,224,0,.4),inset 0 0 26px rgba(165,245,42,.18)!important;transition-duration:.12s!important}
+.fxm-release{transition:background-color .38s ease,border-color .38s ease,color .38s ease,box-shadow .38s ease!important}
+
+/* Alt menü: balon daha hızlı kayar */
+.fs-bn-bub{transition:left .3s cubic-bezier(.3,1.45,.5,1)!important}
+.fs-bn-bub.pop{animation-duration:.32s!important}
+@media (max-width:820px){
+  .fs-bn-item::after{content:"";position:absolute;bottom:5px;width:4px;height:4px;border-radius:50%;background:var(--lime,#a5f52a);box-shadow:0 0 6px var(--green,#7ee000);opacity:0;transform:scale(.4);transition:opacity var(--fxd) ease,transform var(--fxd) var(--fxe)}
+  .fs-bn-item.on::after{opacity:1;transform:none}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}
+}
+</style>
+<script id="fsMotionJs">
+(function () {
+  "use strict";
+  var reduce = window.matchMedia && matchMedia("(prefers-reduced-motion:reduce)").matches;
+  var desc = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "hidden");
+  var CLOSE = ".auth-modal,#profileMenu,#fsBnSheet,#subCats,.cl-subs,#catModalGames,#activeCat,#bkPanel";
+  var pend = new WeakMap();
+  /* el.hidden = true olunca eleman hemen kaybolmasın: .16 sn sönerek kapansın */
+  if (desc && desc.get && desc.set && !reduce) {
+    Object.defineProperty(HTMLElement.prototype, "hidden", {
+      configurable: true, enumerable: desc.enumerable,
+      get: function () { return pend.has(this) ? true : desc.get.call(this); },
+      set: function (v) {
+        var el = this, h = !!v, t = pend.get(el);
+        if (t) { clearTimeout(t); pend.delete(el); el.classList.remove("fx-out"); }
+        if (h && !desc.get.call(el) && el.isConnected && el.matches(CLOSE)) {
+          el.classList.add("fx-out");
+          pend.set(el, setTimeout(function () {
+            pend.delete(el); el.classList.remove("fx-out"); desc.set.call(el, true);
+          }, 230));
+          return;
+        }
+        desc.set.call(el, h);
+      }
+    });
+  }
+  /* style.display = "none" -> görünür olan her şey yumuşakça belirsin */
+  var SKIP = ".auth-modal,#profileMenu,tr,td,th,tbody,table,option,.mod-card,.toast";
+  function watch() {
+    if (!window.MutationObserver || reduce || !document.body) return;
+    new MutationObserver(function (list) {
+      for (var i = 0; i < list.length; i++) {
+        var m = list[i], el = m.target;
+        if (!el.style || !m.oldValue || m.oldValue.indexOf("none") < 0) continue;
+        if (!/display\s*:\s*none/.test(m.oldValue) || el.style.display === "none") continue;
+        if (el.matches(SKIP)) continue;
+        el.classList.remove("fxm-pop"); void el.offsetWidth; el.classList.add("fxm-pop");
+        (function (x) { setTimeout(function () { x.classList.remove("fxm-pop"); }, 260); })(el);
+      }
+    }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ["style"], attributeOldValue: true });
+  }
+
+  /* Mobil menü (#nav) sınıfla kapandığı için kapanışı burada geciktirip söndürüyoruz */
+  function navFade() {
+    var nav = document.getElementById("nav"); if (!nav || reduce) return;
+    var cl = nav.classList, rm = cl.remove.bind(cl), tg = cl.toggle.bind(cl), ad = cl.add.bind(cl);
+    var timer = null, queue = [];
+    function flush() { timer = null; var q = queue; queue = []; rm("fx-out"); q.forEach(function (a) { rm.apply(null, a); }); }
+    cl.remove = function () {
+      var a = [].slice.call(arguments);
+      if (timer) { queue.push(a); return; }
+      if (a.indexOf("open") > -1 && cl.contains("open")) {
+        queue.push(a); ad("fx-out"); timer = setTimeout(flush, 230); return;
+      }
+      rm.apply(null, a);
+    };
+    cl.add = function () {
+      if (timer && [].indexOf.call(arguments, "open") > -1) { clearTimeout(timer); timer = null; queue = []; rm("fx-out"); }
+      return ad.apply(null, arguments);
+    };
+    cl.toggle = function (c, f) {
+      if (c === "open" && f === undefined) { if (cl.contains("open") && !timer) { cl.remove("open"); return false; } if (timer) { cl.add("open"); return true; } }
+      return tg.apply(null, arguments);
+    };
+  }
+
+  /* Kaydırınca beliren kartlar */
+  function reveal() {
+    if (!("IntersectionObserver" in window) || reduce || !document.body) return;
+    var T = ".mod-card,.cat,.brand-card,footer";
+    var io = new IntersectionObserver(function (es) {
+      es.forEach(function (e) {
+        if (!e.isIntersecting) return;
+        var el = e.target; io.unobserve(el); show(el);
+      });
+    }, { rootMargin: "0px 0px -5% 0px", threshold: 0.05 });
+    function show(el) {
+      if (!el.classList.contains("fxm-hide")) return;
+      el.classList.add("fxm-show"); el.classList.remove("fxm-hide");
+      setTimeout(function () { el.classList.remove("fxm-show"); }, 450);
+    }
+    function reg(n) {
+      if (n.nodeType !== 1) return;
+      var l = n.matches(T) ? [n] : []; if (n.querySelectorAll) l = l.concat([].slice.call(n.querySelectorAll(T)));
+      l.forEach(function (x) {
+        if (x.__fx) return; x.__fx = 1;
+        if (x.getBoundingClientRect().top > innerHeight * 0.92 && !x.closest("[hidden],.auth-modal")) {
+          x.classList.add("fxm-hide"); io.observe(x);
+          setTimeout(function () { io.unobserve(x); show(x); }, 7000);
+        }
+      });
+    }
+    reg(document.body);
+    new MutationObserver(function (ms) { ms.forEach(function (m) { m.addedNodes.forEach(reg); }); }).observe(document.body, { childList: true, subtree: true });
+  }
+
+  /* Basılan öğe parlak yeşil "Tüm oyunlar" görünümüne geçer, bırakınca yumuşakça söner */
+  function press() {
+    if (reduce || !document.body) return;
+    var SEL = "button,a,summary,[role=button],label,select,.cat,.sub-chip,.game-filter,.platform-filter,.mod-card,.brand-card,.nav-item,.k-chip,.k-tile,.cl-main,.dot";
+    var cur = null, t0 = 0;
+    function off(el) {
+      if (!el) return;
+      var wait = Math.max(0, 200 - (Date.now() - t0));
+      setTimeout(function () {
+        el.classList.add("fxm-release"); el.classList.remove("fxm-press", "fxm-press-soft");
+        setTimeout(function () { el.classList.remove("fxm-release"); }, 420);
+      }, wait);
+    }
+    document.addEventListener("pointerdown", function (e) {
+      var el = e.target.closest && e.target.closest(SEL);
+      if (!el || el.matches("input,textarea,.fs-bn-item,.dot") || el.closest(".fs-bnav,.fs-bn-bub") || el.matches(".mod-card.open")) return;
+      var r = el.getBoundingClientRect(), big = r.height > 140 || r.width > innerWidth * 0.9 && r.height > 90;
+      if (cur && cur !== el) off(cur);
+      cur = el; t0 = Date.now(); el.classList.remove("fxm-release");
+      el.classList.add(big ? "fxm-press-soft" : "fxm-press");
+    }, { capture: true, passive: true });
+    function up() { var el = cur; cur = null; off(el); }
+    ["pointerup", "pointercancel", "pointerleave", "dragstart"].forEach(function (n) { document.addEventListener(n, up, true); });
+    document.addEventListener("scroll", up, { capture: true, passive: true });
+    document.addEventListener("selectstart", function (e) {
+      var t = e.target && (e.target.nodeType === 1 ? e.target : e.target.parentElement);
+      if (!t || !t.closest("input,textarea,[contenteditable='true'],.fx-selectable")) e.preventDefault();
+    }, true);
+  }
+  function boot() { watch(); navFade(); reveal(); press(); }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot); else boot();
+})();
+</script>
 </body></html>
