@@ -469,6 +469,56 @@ nav.pager{display:flex;position:static;inset:auto;top:auto;left:auto;right:auto;
 </style>
 </head>
 <body>
+<div id="fsWelcome" aria-hidden="true"><div class="fw-glow"></div><div class="fw-box"><span class="fw-t" id="fwT"></span></div><small class="fw-skip">Geçmek için dokun</small></div>
+<style id="fsWelcomeCss">
+@import url("https://fonts.googleapis.com/css2?family=Dancing+Script:wght@600;700&display=swap");
+#fsWelcome{position:fixed;inset:0;z-index:2147483600;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse 80% 55% at 50% 45%,#16280b 0,#0b0f0c 62%,#050705 100%);transition:opacity .5s ease,transform .5s ease;-webkit-user-select:none;user-select:none}
+#fsWelcome.fw-out{opacity:0;transform:scale(1.04);pointer-events:none}
+#fsWelcome .fw-glow{position:absolute;width:70vmin;height:70vmin;border-radius:50%;background:radial-gradient(circle,rgba(126,224,0,.22),rgba(126,224,0,0) 70%);filter:blur(8px);animation:fwPulse 2.4s ease-in-out infinite}
+@keyframes fwPulse{0%,100%{transform:scale(.9);opacity:.7}50%{transform:scale(1.1);opacity:1}}
+#fsWelcome .fw-box{position:relative;max-width:92vw;text-align:center}
+#fsWelcome .fw-t{display:inline-block;font:700 clamp(46px,17vw,96px)/1.15 "Dancing Script","Snell Roundhand","Segoe Script","Brush Script MT",cursive;white-space:nowrap;
+  background:linear-gradient(100deg,#eaffc8 0,#a5f52a 45%,#6fd400 100%);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;
+  filter:drop-shadow(0 0 14px rgba(126,224,0,.55));padding:.08em .12em;
+  -webkit-mask-image:linear-gradient(90deg,#000 0,#000 45%,transparent 55%);mask-image:linear-gradient(90deg,#000 0,#000 45%,transparent 55%);
+  -webkit-mask-size:260% 100%;mask-size:260% 100%;-webkit-mask-position:100% 0;mask-position:100% 0;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;opacity:0}
+#fsWelcome .fw-t.fw-in{opacity:1;animation:fwWrite .62s cubic-bezier(.45,.1,.35,1) forwards}
+#fsWelcome .fw-t.fw-gone{opacity:0;transition:opacity .16s ease;-webkit-mask-position:0 0;mask-position:0 0}
+@keyframes fwWrite{from{-webkit-mask-position:100% 0;mask-position:100% 0}to{-webkit-mask-position:0 0;mask-position:0 0}}
+#fsWelcome .fw-skip{position:absolute;bottom:calc(28px + env(safe-area-inset-bottom,0px));left:0;right:0;text-align:center;color:rgba(220,235,210,.45);font:600 13px system-ui,sans-serif;letter-spacing:.4px;animation:fwSk 1s ease .8s backwards}
+@keyframes fwSk{from{opacity:0}to{opacity:1}}
+@media (prefers-reduced-motion:reduce){#fsWelcome .fw-glow{animation:none}}
+</style>
+<script id="fsWelcomeJs">
+(function(){
+  var el=document.getElementById("fsWelcome"); if(!el) return;
+  var skip=false;
+  try{ if(/[?&]nowelcome=1/.test(location.search)||sessionStorage.getItem("fsWelcomeSeen")==="1") skip=true; }catch(e){}
+  if(skip){ el.parentNode.removeChild(el); var st=document.getElementById("fsWelcomeCss"); if(st) st.parentNode.removeChild(st); return; }
+  try{ sessionStorage.setItem("fsWelcomeSeen","1"); }catch(e){}
+  var words=["Hoş geldiniz","Hello","Bienvenue","Willkommen","Bienvenido","欢迎","ようこそ","Merhaba"];
+  words=words.slice(0,6);
+  var t=document.getElementById("fwT"), i=0, done=false, timers=[];
+  function later(f,ms){ var x=setTimeout(f,ms); timers.push(x); }
+  function finish(){
+    if(done) return; done=true; timers.forEach(clearTimeout);
+    el.classList.add("fw-out");
+    setTimeout(function(){ if(el.parentNode) el.parentNode.removeChild(el); },600);
+  }
+  function next(){
+    if(done) return;
+    if(i>=words.length){ finish(); return; }
+    t.className="fw-t"; t.textContent=words[i++]; void t.offsetWidth;
+    t.className="fw-t fw-in";
+    later(function(){ t.className="fw-t fw-in fw-gone"; },i===words.length?800:620+110);
+    later(next,i===words.length?980:760);
+  }
+  el.addEventListener("pointerdown",finish);
+  later(next,200);
+  later(finish,6500);
+})();
+</script>
+
 <noscript><h1>FS26, FS23 ve FS20 Modları - Android</h1><p>Android için ücretsiz Farming Simulator 26, 23 ve 20 modları indir. Traktör, biçerdöver, römork, harita ve ekipman modları; Türkçe kurulum rehberi, puan ve yorumlarla tek adreste.</p><ul><li>Farming Simulator 26 (FS26) modları</li><li>Farming Simulator 23 (FS23) modları</li><li>Farming Simulator 20 (FS20) modları</li><li>Traktör, biçerdöver, römork, balya, harita modları</li></ul></noscript>
 
 <header class="topbar">
@@ -7234,6 +7284,9 @@ input,textarea,[contenteditable="true"],.fx-selectable{-webkit-user-select:text!
 .fxm-press *{color:inherit}
 .fxm-press-soft{border-color:rgba(165,245,42,.6)!important;box-shadow:0 0 22px rgba(126,224,0,.4),inset 0 0 26px rgba(165,245,42,.18)!important;transition-duration:.12s!important}
 .fxm-release{transition:background-color .38s ease,border-color .38s ease,color .38s ease,box-shadow .38s ease!important}
+
+/* Açılan mod detayı asla saydam kalmasın */
+.mod-grid .mod-card.open,.mod-card.open.fxm-hide,.mod-card.open.fxm-show{opacity:1!important;transform:none!important;background-color:#0b0f0c!important;animation:fxmFade .18s ease!important;transition:none!important}
 
 /* Alt menü: balon daha hızlı kayar */
 .fs-bn-bub{transition:left .3s cubic-bezier(.3,1.45,.5,1)!important}
