@@ -1,20 +1,32 @@
 <!doctype html>
 <html lang="tr">
 <head>
+<meta charset="utf-8">
 <!-- Monetag reklamlari: sirayla yuklenir. Kendi telefonunda kapatmak icin siteyi ?noads=1 ile bir kez ac, geri acmak icin ?noads=0 -->
 <script>(function(){
-window.FS_DL_AD_URL="https://uplcm.com/4/12440923";   /* Direct Link: indirirken her farkli modda yeni sekmede acilir */
+/* ===== REKLAM AYARI (tek yer) =====
+   mode: "adsense" = sadece Google AdSense (pop-up / yeni sekme reklami YOK; AdSense basvurusu ve onayi icin bu mod gerekir)
+         "monetag" = eski duzen (Monetag etiketi + indirirken yeni sekme reklami)
+   adsenseClient: AdSense hesabindaki yayinci kodu, ornek "ca-pub-1234567890123456"  (bos birakirsan AdSense yuklenmez)
+   slotTop / slotBottom: AdSense'te actigin reklam birimlerinin sayisal kodlari (bos birakirsan o alan gorunmez) */
+window.FS_ADS={mode:"adsense",adsenseClient:"ca-pub-8596814700649082",slotTop:"",slotBottom:""};
+window.FS_DL_AD_URL=window.FS_ADS.mode==="monetag"?"https://uplcm.com/4/12440923":"";   /* Direct Link: sadece monetag modunda, indirirken yeni sekmede acilir */
 try{var q=new URLSearchParams(location.search).get("noads");if(q==="1")localStorage.setItem("fsmod_noads","1");if(q==="0")localStorage.removeItem("fsmod_noads");if(localStorage.getItem("fsmod_noads")==="1")return;}catch(e){}
 function add(src,zone,delay,extra){setTimeout(function(){var s=document.createElement("script");s.src=src;s.async=true;if(zone)s.dataset.zone=zone;if(extra)for(var k in extra)s.setAttribute(k,extra[k]);(document.body||document.documentElement).appendChild(s)},delay)}
+if(window.FS_ADS.mode==="monetag"){
 /* Reklam yogunlugu: sadece 1 etiket acik. Digerlerini geri acmak icin basindaki // isaretini kaldir. */
 add("https://quge5.com/88/tag.min.js","321671",4000,{"data-cfasync":"false"});
 //add("https://5gvci.com/act/files/tag.min.js?z=12440919",null,4000,{"data-cfasync":"false"});
 //add("https://nap5k.com/tag.min.js","12440920",5000);
 //add("https://al5sm.com/tag.min.js","12440917",6000);
+}
+/* AdSense betigi asagida <head> icinde sabit olarak yuklenir (Google dogrulamasi icin) */
 /* vignette (tam ekran) reklam kaldirildi: reklam yogunlugunu azaltmak icin */
 })();</script>
 
-<meta charset="utf-8">
+<meta name="google-adsense-account" content="ca-pub-8596814700649082">
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8596814700649082"
+     crossorigin="anonymous"></script>
 <link rel="preconnect" href="https://tvnqnhmidlcixzmzorgf.supabase.co" crossorigin>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <meta name="google-site-verification" content="xPgNAo09-nxat6Yq7r0fInY7F6ayTSWhJE5Hn8wqZSQ" />
@@ -832,7 +844,7 @@ nav.pager{display:flex;position:static;inset:auto;top:auto;left:auto;right:auto;
 </script>
 <!-- ===== FS26 MOD EK BÖLÜM SONU ===== -->
 
-<footer><a class="brand footer-brand" href="#"><span>🚜</span><span><b>FS26 <i>MOD</i></b><small>Topluluk için, oyuncularla.</small></span></a><p>Bu, topluluk amaçlı bağımsız bir mod sitesidir; GIANTS Software ile bağlantılı değildir.</p><span class="footer-links"><a href="#" data-legal="privacy">Gizlilik</a><a href="#" data-legal="terms">Şartlar</a><a href="#" data-legal="about">Hakkında</a><a href="#" data-legal="guide">Kurulum Rehberi</a><a href="#" id="reqLink">Mod İste</a><a href="#" id="pwaLink" hidden>Ana ekrana ekle</a></span><small>© 2026 FS26 MOD · Tüm hakları saklıdır. Bu site <b>@fssikayet.iletisim</b> tarafından kurulmuş ve yönetilmektedir.</small> · <a class="footer-ig" href="https://www.instagram.com/fssikayet.iletisim" target="_blank" rel="noopener">Instagram: @fssikayet.iletisim</a></footer>
+<footer><a class="brand footer-brand" href="#"><span>🚜</span><span><b>FS26 <i>MOD</i></b><small>Topluluk için, oyuncularla.</small></span></a><p>Bu, topluluk amaçlı bağımsız bir mod sitesidir; GIANTS Software ile bağlantılı değildir.</p><span class="footer-links"><a href="privacy.html" data-legal="privacy">Gizlilik</a><a href="terms.html" data-legal="terms">Şartlar</a><a href="about.html" data-legal="about">Hakkında</a><a href="contact.html">İletişim</a><a href="dmca.html">Telif Hakkı</a><a href="#" data-legal="guide">Kurulum Rehberi</a><a href="#" id="reqLink">Mod İste</a><a href="#" id="pwaLink" hidden>Ana ekrana ekle</a></span><small>© 2026 FS26 MOD · Tüm hakları saklıdır. Bu site <b>@fssikayet.iletisim</b> tarafından kurulmuş ve yönetilmektedir.</small> · <a class="footer-ig" href="https://www.instagram.com/fssikayet.iletisim" target="_blank" rel="noopener">Instagram: @fssikayet.iletisim</a></footer>
 <div class="fs-ad-sticky" data-ad="adSticky" hidden><button type="button" class="fs-ad-x" aria-label="Reklamı kapat">×</button><div class="fs-ad-box"></div></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <!-- AdSense: hesap onayı sonrası Google'ın verdiği resmi script ve reklam birimi kodunu ekle.
@@ -4352,7 +4364,7 @@ modGrid.addEventListener("click", async (e) => {
 /* ===== Gizlilik, Şartlar, Hakkında ===== */
 const LEGAL = {
   privacy: ["Gizlilik Politikası", `
-<p class="legal-date">Son güncelleme: 22 Kasım 2026</p>
+<p class="legal-date">Son güncelleme: 20 Aralık 2026</p>
 <p>Bu sayfa, FS MOD sitesinin hangi bilgileri neden topladığını anlatır.</p>
 <h3>Topladığımız bilgiler</h3>
 <ul>
@@ -4364,13 +4376,13 @@ const LEGAL = {
 <h3>Herkese açık bilgiler</h3>
 <p>Yüklediğin modlar, fotoğraflar, başlık ve açıklamalar sitede herkese açık görünür. E-posta adresin gösterilmez; yüklediğin modlarda kendi seçtiğin kullanıcı adın görünür. Modlara verdiğin puanlar ve kaydettiğin modlar hesabına bağlı tutulur.</p>
 <h3>Kullandığımız hizmetler</h3>
-<p>Supabase (hesap, veritabanı ve dosya depolama), Netlify (site barındırma) ve jsDelivr ile cdnjs (site kütüphaneleri). Bu hizmetler siteyi açtığında IP adresini görebilir.</p>
+<p>Supabase (hesap, veritabanı ve dosya depolama), GitHub Pages (site barındırma) ve jsDelivr ile cdnjs (site kütüphaneleri). Bu hizmetler siteyi açtığında IP adresini görebilir.</p>
 <h3>Çerezler ve tarayıcı depolaması</h3>
-<p>Giriş oturumunu sürdürmek için tarayıcında oturum bilgisi saklanır. Sitede Monetag gibi üçüncü taraf reklam hizmetleri kullanılır; bu hizmetler reklam göstermek için tarayıcında çerez veya benzeri teknolojiler kullanabilir. Reklamları kapatmak için tarayıcının çerez ve bildirim ayarlarını kullanabilirsin.</p>
+<p>Giriş oturumunu sürdürmek için tarayıcında oturum bilgisi saklanır. Sitede Google AdSense ve benzeri üçüncü taraf reklam hizmetleri kullanılabilir; bu hizmetler reklam göstermek için tarayıcında çerez veya benzeri teknolojiler kullanabilir. Google dahil üçüncü taraf sağlayıcılar, bu siteye ve diğer sitelere yaptığın önceki ziyaretlere göre reklam göstermek için çerez kullanır. Kişiselleştirilmiş reklamları https://adssettings.google.com adresinden kapatabilirsin; ayrıca tarayıcının çerez ayarlarını kullanabilirsin.</p>
 <h3>Senin hakların</h3>
 <p>Hesabının ve yüklediğin içeriklerin silinmesini ya da bilgilerinin düzeltilmesini isteyebilirsin. Bunun için Instagram'dan @fssikayet.iletisim hesabına mesaj yaz.</p>`],
   terms: ["Kullanım Şartları", `
-<p class="legal-date">Son güncelleme: 22 Kasım 2026</p>
+<p class="legal-date">Son güncelleme: 20 Aralık 2026</p>
 <p>Siteyi kullanarak bu şartları kabul etmiş olursun.</p>
 <h3>Bağımsız site</h3>
 <p>FS MOD, topluluk için hazırlanmış bağımsız bir sitedir. GIANTS Software ile bağlantılı değildir. Farming Simulator adı ve logoları sahiplerine aittir.</p>
@@ -4384,7 +4396,7 @@ const LEGAL = {
 <li>Yüklediğin içeriğin sorumluluğu sana aittir.</li>
 </ul>
 <h3>Şikâyet ve kaldırma</h3>
-<p>Telif hakkı ya da başka bir sorun için Instagram'dan @fssikayet.iletisim hesabına yaz. İnceleyip uygunsuz içeriği kaldırırız. Kurallara uymayan içerikleri ve hesapları haber vermeden kaldırma hakkımız saklıdır.</p>
+<p>Telif hakkı ya da başka bir sorun için Instagram'dan @fssikayet.iletisim hesabına yaz (ayrıntılar: Telif Hakkı Bildirimi sayfası). İnceleyip uygunsuz içeriği kaldırırız. Kurallara uymayan içerikleri ve hesapları haber vermeden kaldırma hakkımız saklıdır.</p>
 <h3>İndirme riski</h3>
 <p>Dosyalar kullanıcılar tarafından yüklenir. Her dosyayı kontrol ettiğimizi garanti edemeyiz. İndirdiğin dosyaları kendi sorumluluğunda kullan ve cihazında güvenlik kontrolü yap.</p>
 <h3>Sorumluluk sınırı</h3>
@@ -5671,7 +5683,7 @@ body.is-admin #actBtn{display:block}
 .fs-ad-slot .k-lab{font-size:11px;letter-spacing:1px;opacity:.55;margin:0 0 6px}
 .fs-ad-box{display:flex;align-items:center;justify-content:center;max-width:100%;overflow:hidden}
 .fs-ad-sticky{position:fixed;left:0;right:0;bottom:0;z-index:900;background:#0d100dee;border-top:1px solid #2a3a1a;padding:6px 6px calc(6px + env(safe-area-inset-bottom,0px));display:flex;align-items:center;justify-content:center}
-.fs-ad-sticky[hidden],.fs-ad-slot[hidden]{display:none}
+.fs-ad-sticky[hidden],.fs-ad-slot[hidden]{display:none!important}
 .fs-ad-x{position:absolute;right:6px;top:-26px;width:28px;height:26px;border-radius:8px 8px 0 0;border:1px solid #2a3a1a;border-bottom:0;background:#0d100d;color:#fff;font-size:18px;line-height:1}
 body.k-lock .fs-ad-sticky{display:none!important}
 </style>
@@ -5680,7 +5692,19 @@ body.k-lock .fs-ad-sticky{display:none!important}
   var noads = false;
   try { noads = localStorage.getItem("fsmod_noads") === "1"; } catch (_) {}
   if (noads) return;
+  function mountAdsense(el) {
+    var A = window.FS_ADS || {}, slot = el.dataset.ad === "adTop" ? A.slotTop : el.dataset.ad === "adBottom" ? A.slotBottom : "";
+    if (A.mode !== "adsense" || !/^ca-pub-\d{10,20}$/.test(A.adsenseClient || "") || !/^\d{6,}$/.test(slot || "")) return false;
+    var ins = document.createElement("ins");
+    ins.className = "adsbygoogle"; ins.style.display = "block"; ins.style.width = "100%";
+    ins.setAttribute("data-ad-client", A.adsenseClient); ins.setAttribute("data-ad-slot", slot);
+    ins.setAttribute("data-ad-format", "auto"); ins.setAttribute("data-full-width-responsive", "true");
+    el.querySelector(".fs-ad-box").appendChild(ins); el.hidden = false;
+    try { (window.adsbygoogle = window.adsbygoogle || []).push({}); } catch (_) {}
+    return true;
+  }
   function mount(el) {
+    if (mountAdsense(el)) return;
     var tpl = document.getElementById(el.dataset.ad);
     if (!tpl || !tpl.innerHTML.replace(/<!--[\s\S]*?-->/g, "").trim()) return;   // reklam kodu yoksa alan gizli kalır
     var box = el.querySelector(".fs-ad-box");
