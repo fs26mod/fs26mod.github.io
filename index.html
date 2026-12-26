@@ -1641,10 +1641,12 @@ function decodeBC1Block(d, o, out, op, stride, hasAlphaMode) {
     out[p] = c[0]; out[p + 1] = c[1]; out[p + 2] = c[2]; out[p + 3] = c[3];
   }
 }
-function decodeBC4Block(d, o, out, op, stride, ch) {      // tek kanal bloğu -> out[ch]
-  const a0 = d[o], a1 = d[o + 1], pal = [a0, a1];
-  if (a0 > a1) for (let i = 1; i <= 6; i++) pal.push(((7 - i) * a0 + i * a1) / 7 + 0.5 | 0);
-  else { for (let i = 1; i <= 4; i++) pal.push(((5 - i) * a0 + i * a1) / 5 + 0.5 | 0); pal.push(0, 255); }
+function decodeBC4Block(d, o, out, op, stride, ch, signed) {      // tek kanal bloğu -> out[ch]
+  const snorm = v => Math.max(-127, v > 127 ? v - 256 : v);
+  const a0 = signed ? snorm(d[o]) : d[o], a1 = signed ? snorm(d[o + 1]) : d[o + 1], pal = [a0, a1];
+  if (a0 > a1) for (let i = 1; i <= 6; i++) pal.push(Math.round(((7 - i) * a0 + i * a1) / 7));
+  else { for (let i = 1; i <= 4; i++) pal.push(Math.round(((5 - i) * a0 + i * a1) / 5)); pal.push(signed ? -127 : 0, signed ? 127 : 255); }
+  if (signed) for (let i = 0; i < 8; i++) pal[i] = Math.round((pal[i] / 127 + 1) * 127.5);   // -127..127 -> 0..255
   let lo = d[o + 2] | (d[o + 3] << 8) | (d[o + 4] << 16), hi = d[o + 5] | (d[o + 6] << 8) | (d[o + 7] << 16);
   for (let i = 0; i < 16; i++) {
     const idx = i < 8 ? (lo >> (i * 3)) & 7 : (hi >> ((i - 8) * 3)) & 7, x = i & 3, y = i >> 2;
@@ -1661,9 +1663,10 @@ function parseDDS(buf) {
   if (flags & 4) {
     if (fourCC === 'DXT1') fmt = 'BC1'; else if (fourCC === 'DXT3') fmt = 'BC2'; else if (fourCC === 'DXT5') fmt = 'BC3';
     else if (fourCC === 'ATI1' || fourCC === 'BC4U') fmt = 'BC4'; else if (fourCC === 'ATI2' || fourCC === 'BC5U') fmt = 'BC5';
+    else if (fourCC === 'BC4S') fmt = 'BC4S'; else if (fourCC === 'BC5S') fmt = 'BC5S';
     else if (fourCC === 'DX10') {
       const dxgi = dv.getUint32(128, true); off = 148;
-      const map = { 71: 'BC1', 72: 'BC1', 74: 'BC2', 75: 'BC2', 77: 'BC3', 78: 'BC3', 80: 'BC4', 81: 'BC4', 83: 'BC5', 84: 'BC5', 98: 'BC7', 99: 'BC7', 28: 'RGBA', 29: 'RGBA', 87: 'BGRA', 91: 'BGRA' };
+      const map = { 71: 'BC1', 72: 'BC1', 74: 'BC2', 75: 'BC2', 77: 'BC3', 78: 'BC3', 80: 'BC4', 81: 'BC4S', 83: 'BC5', 84: 'BC5S', 98: 'BC7', 99: 'BC7', 28: 'RGBA', 29: 'RGBA', 87: 'BGRA', 91: 'BGRA' };
       fmt = map[dxgi]; if (!fmt) throw new Error('Desteklenmeyen DDS biçimi (DXGI ' + dxgi + ').');
     } else throw new Error('Desteklenmeyen DDS biçimi: ' + fourCC);
   } else if ((flags & 0x40) && (bpp === 32 || bpp === 24)) fmt = 'RAW';
@@ -1684,7 +1687,7 @@ function decodeDDS(buf) {
     }
     return { width: w, height: h, rgba: out, hasAlpha: as >= 0, format: fmt };
   }
-  const bx = Math.ceil(w / 4), by = Math.ceil(h / 4), tmp = new Uint8ClampedArray(16 * 4), bsz = (fmt === 'BC1' || fmt === 'BC4') ? 8 : 16;
+  const bx = Math.ceil(w / 4), by = Math.ceil(h / 4), tmp = new Uint8ClampedArray(16 * 4), bsz = (fmt === 'BC1' || fmt === 'BC4' || fmt === 'BC4S') ? 8 : 16;
   for (let y = 0; y < by; y++) for (let x = 0; x < bx; x++) {
     const o = off + (y * bx + x) * bsz;
     tmp.fill(255);
@@ -1694,9 +1697,9 @@ function decodeDDS(buf) {
       decodeBC1Block(buf, o + 8, tmp, 0, 16, false);
       for (let i = 0; i < 16; i++) { const n = (buf[o + (i >> 1)] >> ((i & 1) * 4)) & 15; tmp[((i >> 2) * 4 + (i & 3)) * 4 + 3] = n * 17; }
     } else if (fmt === 'BC3') { decodeBC1Block(buf, o + 8, tmp, 0, 16, false); decodeBC4Block(buf, o, tmp, 0, 16, 3); }
-    else if (fmt === 'BC4') { decodeBC4Block(buf, o, tmp, 0, 16, 0); for (let i = 0; i < 16; i++) { tmp[i * 4 + 1] = tmp[i * 4 + 2] = tmp[i * 4]; tmp[i * 4 + 3] = 255; } }
-    else if (fmt === 'BC5') {
-      decodeBC4Block(buf, o, tmp, 0, 16, 0); decodeBC4Block(buf, o + 8, tmp, 0, 16, 1);
+    else if (fmt === 'BC4' || fmt === 'BC4S') { decodeBC4Block(buf, o, tmp, 0, 16, 0, fmt === 'BC4S'); for (let i = 0; i < 16; i++) { tmp[i * 4 + 1] = tmp[i * 4 + 2] = tmp[i * 4]; tmp[i * 4 + 3] = 255; } }
+    else if (fmt === 'BC5' || fmt === 'BC5S') {
+      decodeBC4Block(buf, o, tmp, 0, 16, 0, fmt === 'BC5S'); decodeBC4Block(buf, o + 8, tmp, 0, 16, 1, fmt === 'BC5S');
       for (let i = 0; i < 16; i++) {                      // Z'yi yeniden kur
         const nx = tmp[i * 4] / 127.5 - 1, ny = tmp[i * 4 + 1] / 127.5 - 1, nz = Math.sqrt(Math.max(0, 1 - nx * nx - ny * ny));
         tmp[i * 4 + 2] = Math.round((nz * 0.5 + 0.5) * 255); tmp[i * 4 + 3] = 255;
