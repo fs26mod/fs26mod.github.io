@@ -1774,7 +1774,7 @@ body.cv-busy{padding-top:52px}
       <label><input type="checkbox" id="cvSpec" checked><span>Specular haritalarını en fazla 512 px yap<small>Örnek FS26 paketinde böyle küçültülmüş.</small></span></label>
       <label><input type="checkbox" id="cvIcon" checked><span>Mağaza ikonlarını 512 px yap<small>iconFilename ve store ikonları.</small></span></label>
     </div>
-    <div class="cv-opts" id="cvAutoWrap" style="margin-top:6px"><label><input type="checkbox" id="cvAuto"><span>İşlem bitince otomatik indir<small>Kapalıyken dosya hazır olunca aşağıda ⬇ indirme butonu çıkar, sen basınca iner.</small></span></label></div>
+    <div class="cv-opts" id="cvAutoWrap" style="margin-top:6px"><label><input type="checkbox" id="cvAuto" checked><span>İşlem bitince otomatik indir<small>Kapalıyken dosya hazır olunca aşağıda ⬇ indirme butonu çıkar, sen basınca iner.</small></span></label></div>
         <div class="cv-opts" id="cvTouchWrap" style="margin-top:6px"><label><input type="checkbox" id="cvTouch"><span>📱 Dokunmatik tuş ekle (script modları)<small>Sadece .zip için. Modun modDesc.xml'indeki tuş eylemlerini bulur ve oyunda ekranın sağında dokunulabilir tuş olarak gösterir. Tuş eylemi yoksa mod olduğu gibi kalır. Oyunda ilk 20 saniye ekranın üstünde küçük bir durum yazısı çıkar.</small></span></label></div>
     <button id="cvGo" disabled>Dönüştür</button>
     <div id="cvBar"><i></i></div>
@@ -1950,7 +1950,7 @@ body.cv-busy{padding-top:52px}
       streamSave(name, blob, fallback).then(ok => { if (!ok) fallback(); }).catch(fallback);
     });
     if (thumb) a.appendChild(thumb);
-    a.appendChild(document.createTextNode('⬇ ' + name + ' (' + kb(blob.size) + ')')); out.appendChild(a); if (auto && $('cvAuto') && $('cvAuto').checked && blob.size <= BIG) setTimeout(() => { try { a.click(); } catch (_) {} }, 400);
+    a.appendChild(document.createTextNode('⬇ ' + name + ' (' + kb(blob.size) + ')')); out.appendChild(a); if (auto && $('cvAuto') && $('cvAuto').checked) setTimeout(() => { saveBlob(name, blob, a).catch(() => {}); }, 400);
   }
   function thumbOf(bytes) {
     try {
@@ -1960,6 +1960,34 @@ body.cv-busy{padding-top:52px}
       c.width = Math.max(1, Math.round(d.width * k)); c.height = Math.max(1, Math.round(d.height * k));
       c.getContext('2d').drawImage(full, 0, 0, c.width, c.height); return c;
     } catch (e) { return null; }
+  }
+
+  /* ---------- Arka planda devam: çok kısık döngü sesi (Chrome sekmeyi dondurmasın) + bitince bildirim ---------- */
+  let keepAudio = null;
+  function keepAliveStart() {
+    try {
+      if (!keepAudio) {
+        const rate = 8000, n = rate * 10, v = new DataView(new ArrayBuffer(44 + n * 2));
+        const str = (o, t) => { for (let i = 0; i < t.length; i++) v.setUint8(o + i, t.charCodeAt(i)); };
+        str(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); str(8, 'WAVEfmt '); v.setUint32(16, 16, true);
+        v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, rate, true); v.setUint32(28, rate * 2, true);
+        v.setUint16(32, 2, true); v.setUint16(34, 16, true); str(36, 'data'); v.setUint32(40, n * 2, true);
+        for (let i = 0; i < n; i++) v.setInt16(44 + i * 2, Math.round(120 * Math.sin(2 * Math.PI * 30 * i / rate)), true);
+        keepAudio = new Audio(URL.createObjectURL(new Blob([v.buffer], { type: 'audio/wav' })));
+        keepAudio.loop = true;
+      }
+      const p = keepAudio.play(); if (p) p.catch(() => {});
+      if ('mediaSession' in navigator) navigator.mediaSession.metadata = new MediaMetadata({ title: 'Dönüştürülüyor…', artist: 'FS26 MOD' });
+    } catch (_) {}
+    try { if (window.Notification && Notification.permission === 'default') Notification.requestPermission(); } catch (_) {}
+  }
+  function keepAliveStop() { try { if (keepAudio) keepAudio.pause(); } catch (_) {} }
+  async function notifyDone(hasErr) {
+    try {
+      if (!document.hidden || !window.Notification || Notification.permission !== 'granted') return;
+      const reg = await navigator.serviceWorker.getRegistration();
+      if (reg) await reg.showNotification(hasErr ? 'Dönüştürme bitti, hata var' : '✅ Dönüştürme tamamlandı', { body: 'Siteye dönüp dosyanı kontrol et.', icon: 'favicon.png', tag: 'fsconv' });
+    } catch (_) {}
   }
 
   async function run() {
@@ -2015,7 +2043,7 @@ body.cv-busy{padding-top:52px}
       try { if (wl) wl.release(); } catch (_) {} sb = 0; ss = 1; busy = false; go.disabled = !files.length;
       window.removeEventListener('beforeunload', warnLeave);
       const hasErr = !!log.querySelector('li.err');
-      topBar.classList.add('done'); topSet(100, hasErr ? 'Bitti, hata var · dokunup bak' : '✅ Tamamlandı · indirmek için dokun');
+      keepAliveStop(); notifyDone(hasErr); topBar.classList.add('done'); topSet(100, hasErr ? 'Bitti, hata var · dokunup bak' : '✅ Tamamlandı · indirmek için dokun');
       setTimeout(() => { if (!busy) { topBar.classList.remove('on', 'done'); document.body.classList.remove('cv-busy'); } }, hasErr ? 20000 : 12000);
     }
   }
@@ -2612,10 +2640,16 @@ list,
     const d = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
     return Array.from(d, x => x.toString(16).padStart(2, '0')).join('');
   }
-  function mobRewriteRefs(t, keep, ext, onRef) {
+  function mobRewriteRefs(t, keep, ext, onRef, alias) {
     let n = 0;
-    const out = t.replace(/([^"'<>=]*)\.dds(?=["'<])/gi, (m, p) => {
-      if (keep.has(p.split(/[\\/]/).pop().toLowerCase() + '.dds')) return m;     // dönüştürülemeyen dokunun yolu aynen kalır
+    const out = t.replace(/([^"'<>=]*)\.(dds|png)(?=["'<])/gi, (m, p, x) => {
+      const base = p.split(/[\\/]/).pop().toLowerCase();
+      if (x.toLowerCase() === 'png') {        // i3d'de "doku.png" yazılı ama zip'te doku.dds var: oyun .dds'i bulur; .dds .ast olunca yol da .ast olmalı
+        if (!alias || !alias(p) || keep.has(base + '.dds')) return m;
+        n++; return p + ext;
+      }
+      if (keep.has(base + '.dds')) return m;     // dönüştürülemeyen dokunun yolu aynen kalır
+      if (/^\$/.test(p)) { n++; return p + '.png'; }   // resmi $data dokuları: MobHub gibi .png (zip'te karşılığı yok, oyunun kendi dosyası)
       if (onRef) onRef(p);
       n++; return p + ext;
     });
@@ -2667,6 +2701,13 @@ list,
     }
     return { text: t, changed: ch };
   }
+  // Mod kendi FS22 colorMask shader'ını getiriyorsa (Farm Mods TV vb.) ve kullandığı değişken/parametre/doku adlarının hepsi köprüde varsa köprü güvenle onun yerine geçer
+  function mobShaderFits(t, bridge) {
+    if (!/<CustomShader\b/.test(t) || !/colorMat/.test(t) || !/colorMask/.test(t)) return false;
+    const names = (x, tag) => new Set([...x.matchAll(new RegExp('<' + tag + '\\s+name\\s*=\\s*"([^"]+)"', 'g'))].map(m => m[1]));
+    for (const tag of ['Variation', 'Parameter', 'Texture']) { const b = names(bridge, tag); for (const n of names(t, tag)) if (!b.has(n)) return false; }
+    return true;
+  }
   async function mobilePatch(file, live, converted, added, dds) {
     const keep = new Set(dds.filter(e => !converted.has(e)).map(e => e.name.split('/').pop().toLowerCase()));
     const ext = pngMode ? '.png' : '.ast';          // yollar, dönüştürülen dosyanın gerçek uzantısına çevrilir
@@ -2684,24 +2725,27 @@ list,
         miss.set(low, { path: res + ext, color: [64 + (h & 0xBF), 64 + ((h >>> 8) & 0xBF), 64 + ((h >>> 16) & 0xBF)] });
       };
       const orig = dec.decode(raw).replace(/^\uFEFF/, ''); let text = orig;     // BOM sadece içeriği değişen dosyalardan atılır
-      const r = mobRewriteRefs(text, keep, ext, onRef); text = r.text; nRef += r.n;
+      const alias = p => { if (/^\$|:/.test(p)) return false; const low = mobResolve(dir, p).replace(/\.png$/i, '').toLowerCase(); return have.has(low + '.dds') && !have.has(low + '.png'); };
+      const r = mobRewriteRefs(text, keep, ext, onRef, alias); text = r.text; nRef += r.n;
       if (/(^|\/)modDesc\.xml$/i.test(name) && !name.includes('/')) { const m = mobPatchModDesc(text); text = m.text; if (m.changed) mdDone = true; }
       return text !== orig ? text : null;
     };
     for (const a of added.slice()) {           // dokunmatik tuş vb. ile zaten yeniden yazılmış metin dosyaları
-      if (!/\.(i3d|xml)$/i.test(a.name) || /(^|\/)vehicleShader[^/]*\.xml$/i.test(a.name)) continue;
+      if (!/\.(i3d|xml)$/i.test(a.name) || /(^|\/)[^/]*shader[^/]*\.xml$/i.test(a.name)) continue;
       const nt = handle(a.name, new Uint8Array(await a.blob.arrayBuffer()));
       if (nt !== null) { const n2 = mk(a.name, nt); a.blob = n2.blob; a.size = n2.size; a.crc = n2.crc; nFiles++; }
     }
     for (const e of live) {
       if (converted.has(e)) continue;
-      if (/(^|\/)vehicleShader[^/]*\.xml$/i.test(e.name)) {
+      if (/(^|\/)[^/]*shader[^/]*\.xml$/i.test(e.name) && e.size < 4e6) {
         const raw = await readEntry(file, e);
-        if (await mobSha256(raw) === MOB_SHADER_SRC) {
+        const bridge = new TextDecoder().decode(await mobInflate(/(^|\/)wheels\//i.test(e.name) ? MOB_SHADER_WHEEL : MOB_SHADER_ROOT));
+        // bilinen shader (SHA) YA DA aynı aileden (FS22 colorMask) ve değişkenleri/parametreleri köprüde bulunan her shader değiştirilir
+        if (await mobSha256(raw) === MOB_SHADER_SRC || mobShaderFits(new TextDecoder().decode(raw), bridge)) {
           const guid = (await mobSha256(te.encode(e.name))).slice(0, 32).toUpperCase();
-          const txt = new TextDecoder().decode(await mobInflate(/(^|\/)wheels\//i.test(e.name) ? MOB_SHADER_WHEEL : MOB_SHADER_ROOT)).split('@@GUID@@').join(guid);
-          converted.add(e); added.push(mk(e.name, txt)); nSh++;
-        } else nShSkip++;
+          converted.add(e); added.push(mk(e.name, bridge.split('@@GUID@@').join(guid))); nSh++;
+        } else if (/<CustomShader\b/.test(new TextDecoder().decode(raw.subarray(0, 4000)))) nShSkip++;
+        else { const nt = handle(e.name, raw); if (nt !== null) { converted.add(e); added.push(mk(e.name, nt)); nFiles++; } }
         continue;
       }
       if (!/\.(i3d|xml)$/i.test(e.name) || e.size > 12e6) continue;
@@ -2855,7 +2899,7 @@ list,
     if (fail) addLog(fail + ' dosya dönüştürülemedi', 'warn', 'zip içinde .dds olarak kaldı');
   }
 
-  go.addEventListener('click', () => { if (!busy && files.length) { try { window.fsLog && window.fsLog(pngMode ? 'convert_png' : 'convert_ast', files.length + ' dosya: ' + files.slice(0, 5).map(f => f.name + ' (' + kb(f.size) + ')').join(', ') + (files.length > 5 ? ' …' : '')); } catch (_) {} run(); } });
+  go.addEventListener('click', () => { if (!busy && files.length) { try { window.fsLog && window.fsLog(pngMode ? 'convert_png' : 'convert_ast', files.length + ' dosya: ' + files.slice(0, 5).map(f => f.name + ' (' + kb(f.size) + ')').join(', ') + (files.length > 5 ? ' …' : '')); } catch (_) {} keepAliveStart(); run(); } });
 })();
 
 </script>
